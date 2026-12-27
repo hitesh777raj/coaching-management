@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#08090b" />
   <meta name="color-scheme" content="dark" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="apple-touch-icon" href="/logo.png" />
+  <meta property="og:image" content="/logo.png" />
   <title>Shape & Shine // Admin Console</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,9 +32,9 @@
 
     html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
-    body { background-color: var(--bg-dark); color: var(--text-white); min-height: 100vh; display: flex; flex-direction: column; }
+    body { background-color: var(--bg-dark); color: var(--text-white); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
 
-    #toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 5000; display: flex; flex-direction: column; gap: 0.8rem; pointer-events: none; }
+    #toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 5500; display: flex; flex-direction: column; gap: 0.8rem; pointer-events: none; }
     .toast { background: rgba(18, 20, 24, 0.98); border: 1px solid var(--border-subtle); color: #fff; padding: 1rem 1.6rem; border-radius: 14px; font-size: 0.9rem; font-weight: 600; pointer-events: auto; transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
     .toast.show { transform: translateX(0); }
     .toast.success { border-left: 4px solid var(--accent-orange); }
@@ -89,7 +93,9 @@
     .tab-content { display: none; animation: adminFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .tab-content.active { display: block; }
 
-    .panel-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 22px; padding: 2rem; margin-bottom: 2rem; }
+    .panel-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 22px; padding: 2rem; margin-bottom: 2rem; max-width: 100%; overflow: hidden; }
+    .analytics-charts-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.2rem; align-items: stretch; margin-bottom: 2rem; }
+    .analytics-charts-grid > div { min-width: 0; overflow: hidden; }
     .panel-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 10px; }
     .panel-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 12px; }
 
@@ -142,6 +148,8 @@
     .btn-edit:hover { background: var(--success); color: #000; }
     .btn-delete { background: rgba(255,71,87,0.15); border-color: rgba(255,71,87,0.3); color: var(--danger); }
     .btn-delete:hover { background: var(--danger); color: #fff; }
+    .btn-view { background: rgba(30, 144, 255, 0.15); border-color: rgba(30, 144, 255, 0.35); color: #6cb2ff; }
+    .btn-view:hover { background: #1e90ff; color: #fff; border-color: #1e90ff; }
 
     .std-filter-container {
       display: flex; gap: 0.5rem; overflow-x: auto; white-space: nowrap;
@@ -198,8 +206,37 @@
     .admin-gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.4rem; margin-top: 1.2rem; }
     .admin-photo-card { background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: 16px; overflow: hidden; transition: transform 0.25s, border-color 0.25s; }
     .admin-photo-card:hover { transform: translateY(-3px); border-color: var(--accent-orange); }
-    .admin-photo-thumb { width: 100%; height: 160px; object-fit: cover; background: #000; }
+    .admin-photo-thumb { width: 100%; height: 180px; object-fit: cover; object-position: 50% 15%; background: #000; display: block; }
     .admin-photo-info { padding: 1rem; }
+
+    /* INTERACTIVE MANUAL IMAGE FRAMER / CROPPER */
+    .cropper-panel {
+      display: none; margin-top: 0.9rem; background: #0d1015; border: 1px solid rgba(232,89,12,0.35);
+      border-radius: 14px; padding: 0.9rem;
+    }
+    .cropper-panel.active { display: block; }
+    .cropper-stage {
+      width: 100%; aspect-ratio: 16 / 10.5; background: #000; border-radius: 10px; overflow: hidden;
+      position: relative; border: 1px dashed rgba(255,255,255,0.22); cursor: grab; touch-action: none; user-select: none;
+    }
+    .cropper-stage:active { cursor: grabbing; }
+    .cropper-stage img {
+      width: 100%; height: 100%; object-fit: cover; pointer-events: none; transform-origin: center center; display: block;
+    }
+    .cropper-hint {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.72); color: #fff; font-size: 0.7rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 20px; pointer-events: none; white-space: nowrap;
+    }
+    .cropper-controls { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; }
+    .cropper-slider-row { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--text-muted); font-weight: 700; }
+    .cropper-slider-row input[type="range"] { padding: 0; background: transparent; border: none; accent-color: var(--accent-orange); cursor: pointer; box-shadow: none; }
+    .cropper-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .cropper-preset-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: #fff;
+      font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; cursor: pointer;
+    }
+    .cropper-preset-btn:hover { background: var(--accent-orange); border-color: var(--accent-orange); }
 
     /* MODALS */
     @keyframes modalScaleIn {
@@ -221,31 +258,17 @@
 
     /* STRICT SINGLE-PAGE PRINT STYLING */
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 8mm;
-      }
+      @page { size: A4 portrait; margin: 8mm; }
       body * { visibility: hidden !important; }
-      #printable-receipt-container, #printable-receipt-container * {
-        visibility: visible !important;
-      }
+      #printable-receipt-container, #printable-receipt-container * { visibility: visible !important; }
       #printable-receipt-container {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 1.2rem !important;
-        background: #fff !important;
-        color: #000 !important;
-        display: block !important;
-        page-break-inside: avoid !important;
-        box-sizing: border-box !important;
+        position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important;
+        margin: 0 !important; padding: 1.2rem !important; background: #fff !important; color: #000 !important;
+        display: block !important; page-break-inside: avoid !important; box-sizing: border-box !important;
       }
     }
 
-
-    /* ===== MEDIUM SWITCHER (English / Hindi / Gujarati) ===== */
+    /* ===== MEDIUM SWITCHER ===== */
     .medium-bar {
       display: none; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 1.4rem;
       background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 0.6rem 0.7rem;
@@ -267,9 +290,6 @@
       .medium-pill .m-sub { display: none; }
     }
 
-    /* ============================================================
-       PERFORMANCE + TOUCH RESPONSIVENESS
-       ============================================================ */
     button, a, label, select, input, textarea, .tab-btn, .std-chip, .btn-action, .btn-top, .period-btn,
     .chat-user-card, .att-toggle-btn, .btn-create, .btn-send-chat { touch-action: manipulation; }
     button, .tab-btn, .std-chip, .btn-action, .btn-top, .period-btn, .chat-user-card { -webkit-user-select: none; user-select: none; }
@@ -280,31 +300,29 @@
     .tab-btn:active, .btn-action:active, .btn-top:active, .std-chip:active, .period-btn:active,
     .btn-create:active, .btn-send-chat:active, .att-toggle-btn:active { transform: scale(0.96); }
 
-    /* touch screens: no sticky hover-lift effects */
     @media (hover: none) {
       .kpi-card:hover, .btn-top:hover, .btn-action:hover, .btn-create:hover, .admin-photo-card:hover { transform: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
-
-    /* tablets & below: stack the 2/3-column layouts */
-    @media (max-width: 900px) {
+    @media (max-width: 1080px) {
+      header { flex-wrap: wrap; padding: calc(0.65rem + env(safe-area-inset-top)) 1rem 0.65rem; gap: 0.55rem; }
+      .brand { order: 1; flex: 1 1 auto; }
+      header > div:last-child { order: 2; }
+      .admin-nav-tabs { order: 3; flex: 1 0 100%; width: 100%; border-radius: 24px; }
+      .analytics-charts-grid { grid-template-columns: 1fr; }
       [style*="grid-template-columns: 1fr 1.4fr 1fr"],
       [style*="grid-template-columns: 1fr 1.6fr"],
+      [style*="grid-template-columns: 1fr 1.2fr"],
       [style*="gap: 2rem"][style*="grid-template-columns"] { grid-template-columns: 1fr !important; gap: 1.2rem !important; }
     }
-
     @keyframes sheetUp {
       from { transform: translateY(100%); opacity: 0.7; }
       to   { transform: translateY(0); opacity: 1; }
     }
 
-    /* ============================================================
-       MOBILE (Android / iPhone)
-       ============================================================ */
     @media (max-width: 768px) {
-      /* header: brand + buttons on row 1, swipeable tabs on row 2 */
       header {
         flex-wrap: wrap; padding: calc(0.6rem + env(safe-area-inset-top)) 0.8rem 0.6rem; gap: 0.5rem;
         background: rgba(10, 11, 14, 0.98); backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -322,23 +340,18 @@
       .kpi-val { font-size: 1.7rem; }
       .btn-action { padding: 8px 12px; min-height: 36px; }
       th, td { padding: 0.8rem 0.6rem; }
-
-      /* iOS: 16px inputs prevent auto-zoom on focus */
       input, select, textarea { font-size: 16px; padding: 0.85rem 0.95rem; }
 
-      /* toasts slide from the top, full width */
       #toast-container { left: 0.8rem; right: 0.8rem; top: calc(0.8rem + env(safe-area-inset-top)); }
       .toast { transform: translateY(-160%); }
       .toast.show { transform: translateY(0); }
 
-      /* chat hub: list on top, conversation below */
       .chat-hub-container { grid-template-columns: 1fr; grid-template-rows: minmax(140px, 32%) 1fr; height: 78vh; height: 78dvh; min-height: 520px; }
       .chat-user-list { border-right: none; border-bottom: 1px solid var(--border-subtle); }
       .chat-bubble { max-width: 88%; }
       .chat-composer { padding: 0.7rem 0.8rem calc(0.7rem + env(safe-area-inset-bottom)); }
       .actions-flex-container { flex-wrap: wrap; }
 
-      /* modals -> native-style bottom sheets */
       .modal-overlay { align-items: flex-end; padding: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; }
       .modal-box {
         max-width: 100% !important; width: 100%; max-height: 92vh; max-height: 92dvh;
@@ -351,19 +364,15 @@
         content: ''; display: block; width: 44px; height: 5px; border-radius: 5px;
         background: rgba(255, 255, 255, 0.22); margin: -0.5rem auto 1rem;
       }
-
-      /* phone: one-row header */
       .hide-sm { display: none; }
       .brand { flex: 1 1 auto; }
       header > div:last-child { flex: 0 0 auto; }
 
-      /* phone: search + export fit the screen */
-      .search-tools { width: 100%; }
-      #student-search-input { width: 100% !important; flex: 1; min-width: 0; }
+      .search-tools { width: 100%; flex-wrap: wrap; }
+      #student-search-input { width: 100% !important; flex: 1 1 200px; min-width: 0; }
       .panel-header-row > div { max-width: 100%; }
       .panel-header-row .period-filter-group { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 
-      /* phone: Students list becomes cards (all action buttons visible, no sideways scrolling) */
       .students-table, .students-table tbody, .students-table tr, .students-table td,
       .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
       .students-table thead, .stack-table thead { display: none; }
@@ -377,7 +386,6 @@
       .stack-table td > .btn-action, .stack-table td > .att-toggle-btn { width: 100%; justify-content: center; min-height: 40px; }
       .stack-table td div[style*="max-width"] { max-width: 100% !important; }
 
-      /* class-wise financial summary: card per class with labels */
       .label-table, .label-table tbody, .label-table tr, .label-table td { display: block; width: 100%; }
       .label-table thead { display: none; }
       .label-table tr { background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 0.9rem 1rem; margin-bottom: 0.8rem; }
@@ -386,7 +394,6 @@
       .label-table td[data-label="Students Enrolled"] { flex-direction: column; align-items: flex-start; text-align: left; }
       .label-table td[colspan] { display: block; text-align: center; }
 
-      /* attendance controls */
       .att-controls { width: 100%; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
       .att-controls select, .att-controls input { grid-column: 1 / -1; width: 100% !important; }
       .att-controls .btn-action { justify-content: center; padding: 0.7rem 0.6rem !important; min-height: 42px; }
@@ -400,6 +407,11 @@
       .kpi-grid { grid-template-columns: 1fr 1fr; }
     }
   </style>
+
+
+
+
+
 </head>
 <body>
 
@@ -408,7 +420,8 @@
 
   <header>
     <div class="brand">
-      <span style="color:var(--accent-orange)">✳</span>
+      <img src="/logo.png" alt="Shape & Shine Logo" style="width:30px; height:30px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(255,190,80,0.7); box-shadow:0 0 12px rgba(232,89,12,0.4); flex-shrink:0;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+      <span style="color:var(--accent-orange); display:none;">✳</span>
       SHAPE & SHINE<span class="hide-sm">&nbsp;// ADMIN</span>
     </div>
     <div class="admin-nav-tabs">
@@ -430,7 +443,7 @@
     <div style="display:flex; gap:8px; align-items:center;">
       <button class="btn-top" onclick="openSettingsModal()" title="Social Media & Backup Settings" aria-label="Settings">⚙️<span class="hide-sm"> Settings</span></button>
       <a href="index.html" class="btn-top">HOME</a>
-      <button class="btn-top" onclick="localStorage.clear(); location.href='index.html';">LOGOUT</button>
+      <button class="btn-top" onclick="logoutAdmin()">LOGOUT</button>
     </div>
   </header>
 
@@ -448,7 +461,6 @@
         <div class="kpi-card"><div class="kpi-label">Active Notices</div><div class="kpi-val" id="stat-notices">0</div></div>
       </section>
 
-      <!-- ADVANCED REVENUE & CLASS-WISE ANALYTICS -->
       <section class="panel-card">
         <div class="panel-header-row">
           <div>
@@ -470,7 +482,6 @@
           </div>
         </div>
 
-        <!-- DATE PICKER & STANDARD FILTER BAR -->
         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:16px; padding:1.2rem; margin-bottom:1.8rem; display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;">
           <div style="flex:1; min-width:160px;">
             <label class="input-label">Filter by Medium</label>
@@ -500,7 +511,6 @@
           </div>
         </div>
 
-        <!-- STATS OVERVIEW CARDS -->
         <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 2rem;">
           <div class="kpi-card" style="padding:1.2rem; background:rgba(255,255,255,0.01);">
             <div class="kpi-label">TOTAL EXPECTED REVENUE</div>
@@ -519,33 +529,21 @@
           </div>
         </div>
 
-        <!-- 3 LIVE INTERACTIVE CHARTS -->
-        <div style="display:grid; grid-template-columns: 1fr 1.4fr 1fr; gap:1.5rem; align-items:center; margin-bottom:2rem;">
-          
+        <div class="analytics-charts-grid">
           <div style="background:rgba(255,255,255,0.02); padding:1.2rem; border-radius:18px; border:1px solid var(--border-subtle); text-align:center;">
             <div style="font-size:0.82rem; font-weight:800; color:var(--text-muted); margin-bottom:0.8rem;">REVENUE COLLECTION RATIO</div>
-            <div style="height:220px; position:relative;">
-              <canvas id="revenuePieChart"></canvas>
-            </div>
+            <div style="height:220px; position:relative;"><canvas id="revenuePieChart"></canvas></div>
           </div>
-
           <div style="background:rgba(255,255,255,0.02); padding:1.2rem; border-radius:18px; border:1px solid var(--border-subtle);">
             <div style="font-size:0.82rem; font-weight:800; color:var(--text-muted); margin-bottom:0.8rem;">CLASS-WISE EXPECTED VS COLLECTED REVENUE</div>
-            <div style="height:220px;">
-              <canvas id="revenueBarChart"></canvas>
-            </div>
+            <div style="height:220px;"><canvas id="revenueBarChart"></canvas></div>
           </div>
-
           <div style="background:rgba(255,255,255,0.02); padding:1.2rem; border-radius:18px; border:1px solid var(--border-subtle); text-align:center;">
             <div style="font-size:0.82rem; font-weight:800; color:var(--text-muted); margin-bottom:0.8rem;">STUDENTS ENROLLED PER CLASS</div>
-            <div style="height:220px; position:relative;">
-              <canvas id="studentsPieChart"></canvas>
-            </div>
+            <div style="height:220px; position:relative;"><canvas id="studentsPieChart"></canvas></div>
           </div>
-
         </div>
 
-        <!-- CLASS-WISE DETAILED FINANCIAL SUMMARY TABLE -->
         <div style="margin-top:1.5rem;">
           <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:0.8rem; color:#fff;">CLASS-WISE DETAILED FINANCIAL SUMMARY</h3>
           <div class="data-table-wrap">
@@ -564,10 +562,8 @@
             </table>
           </div>
         </div>
-
       </section>
 
-      <!-- ADMISSION INQUIRIES -->
       <section class="panel-card">
         <div class="panel-header-row">
           <h2 class="panel-title" style="margin-bottom:0;"><span>📞</span> ADMISSION ENQUIRY LEADS</h2>
@@ -599,7 +595,8 @@
             <p style="font-size:0.82rem; color:var(--text-muted); margin:0;">Manage student accounts, fees, receipts, direct WhatsApp alerts, and class promotions</p>
           </div>
           <div class="search-tools" style="display:flex; gap:10px; align-items:center;">
-            <input type="text" id="student-search-input" placeholder="Search by name, phone or email..." oninput="renderStudentsTable()" style="width:280px; padding:0.65rem 1rem;" />
+            <input type="text" id="student-search-input" placeholder="Search by name, phone or email..." oninput="renderStudentsTable()" style="width:260px; padding:0.65rem 1rem;" />
+            <button class="btn-action" onclick="openAddStudentModal()" style="padding:0.65rem 1.1rem; background:var(--accent-orange); border-color:var(--accent-orange); color:#fff;">+ Add Student</button>
             <button class="btn-action" onclick="exportStudentsCsv()" style="padding:0.65rem 1.2rem; background:rgba(46,213,115,0.15); border-color:var(--success); color:var(--success);">📥 Export CSV</button>
           </div>
         </div>
@@ -623,7 +620,7 @@
       </section>
     </div>
 
-    <!-- TAB 3: DAILY ATTENDANCE (HAZIRI SYSTEM) -->
+    <!-- TAB 3: DAILY ATTENDANCE -->
     <div id="tab-attendance" class="tab-content">
       <section class="panel-card">
         <div class="panel-header-row">
@@ -676,7 +673,7 @@
       <section class="panel-card">
         <h2 class="panel-title"><span style="color:var(--accent-orange)">⚙️</span> CONFIGURE STANDARD COURSE FEES</h2>
         <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.5rem;">
-          Set default admission course fees and recommended monthly installment amounts for each standard.
+          Set default admission course fees and recommended monthly installment amounts for each standard. Existing students' fees are NOT changed unless you explicitly tick the checkbox.
         </p>
         <div class="grid-cards-box" id="standard-fees-grid"></div>
       </section>
@@ -724,7 +721,6 @@
               <button class="btn-send-chat" onclick="sendHubReply()">Send →</button>
             </div>
           </div>
-
         </div>
       </section>
     </div>
@@ -747,7 +743,6 @@
           </form>
         </section>
 
-        <!-- BULK MARKS SHEET -->
         <section class="panel-card">
           <h2 class="panel-title"><span>🏆</span> STANDARD-WISE TEST MARKS ENTRY</h2>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1.2rem;">
@@ -799,10 +794,8 @@
             Select a Standard above to open the student marks entry sheet.
           </div>
         </section>
-
       </div>
 
-      <!-- ACTIVE PUBLISHED NOTICES WITH DELETE ACTION -->
       <section class="panel-card" style="margin-top:2rem;">
         <div class="panel-header-row">
           <h2 class="panel-title" style="margin-bottom:0;"><span>📢</span> ACTIVE PUBLISHED NOTICES</h2>
@@ -824,7 +817,6 @@
         </div>
       </section>
 
-      <!-- PUBLISHED TEST MARKS RECORDS -->
       <section class="panel-card" style="margin-top:2rem;">
         <h2 class="panel-title"><span>📊</span> PUBLISHED TEST MARKS RECORDS</h2>
         <div class="data-table-wrap">
@@ -836,9 +828,9 @@
       </section>
     </div>
 
-    <!-- TAB 8: STUDY MATERIALS -->
+    <!-- TAB 8: STUDY MATERIALS (NOW WITH PDF VIEWER & DOWNLOAD) -->
     <div id="tab-materials" class="tab-content">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem;">
         <section class="panel-card">
           <h2 class="panel-title"><span style="color:var(--accent-orange)">📥</span> UPLOAD STUDY MATERIAL</h2>
           <form onsubmit="event.preventDefault(); uploadMaterial();">
@@ -876,7 +868,7 @@
           <h2 class="panel-title"><span>📚</span> ACTIVE STUDY MATERIALS</h2>
           <div class="data-table-wrap">
             <table class="stack-table">
-              <thead><tr><th>Title</th><th>Std</th><th>Type</th><th>Action</th></tr></thead>
+              <thead><tr><th>Title</th><th>Std</th><th>Type</th><th>Actions</th></tr></thead>
               <tbody id="materials-tbody"></tbody>
             </table>
           </div>
@@ -884,7 +876,7 @@
       </div>
     </div>
 
-    <!-- TAB 9: INSTITUTE GALLERY -->
+    <!-- TAB 9: INSTITUTE GALLERY (WITH MANUAL IMAGE FRAMER & EDIT) -->
     <div id="tab-gallery" class="tab-content">
       <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 2rem;">
         
@@ -896,15 +888,28 @@
 
             <div class="input-group" style="background:rgba(255,255,255,0.02); padding:1rem; border-radius:12px; border:1px solid var(--border-subtle);">
               <label class="input-label">🖼️ Option 1: Upload Image File (JPG / PNG / WebP)</label>
-              <input type="file" id="gal-file" accept="image/*" onchange="previewGalleryImage(this)" style="padding:0.5rem; background:#11141a;" />
-              <div id="gal-preview-box" style="display:none; margin-top:10px; text-align:center;">
-                <img id="gal-preview-img" src="" style="max-height:140px; border-radius:10px; border:1px solid var(--border-subtle);" />
+              <input type="file" id="gal-file" accept="image/*" onchange="handleCropperFile('gal', this)" style="padding:0.5rem; background:#11141a;" />
+              <div id="gal-cropper-panel" class="cropper-panel">
+                <div class="cropper-stage" id="gal-cropper-stage">
+                  <img id="gal-cropper-img" src="" alt="Gallery Preview" />
+                  <div class="cropper-hint">✋ Drag photo to adjust framing</div>
+                </div>
+                <div class="cropper-controls">
+                  <div class="cropper-slider-row"><span>Zoom</span><input type="range" id="gal-zoom" min="1" max="2.5" step="0.02" value="1" oninput="updateCropperUI('gal')" /><span id="gal-zoom-val">1.00x</span></div>
+                  <div class="cropper-slider-row"><span>Left / Right</span><input type="range" id="gal-pos-x" min="0" max="100" step="1" value="50" oninput="updateCropperUI('gal')" /><span id="gal-x-val">50%</span></div>
+                  <div class="cropper-slider-row"><span>Top / Bottom</span><input type="range" id="gal-pos-y" min="0" max="100" step="1" value="35" oninput="updateCropperUI('gal')" /><span id="gal-y-val">35%</span></div>
+                  <div class="cropper-presets">
+                    <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('gal', 50, 15, 1)">Top / Face</button>
+                    <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('gal', 50, 50, 1)">Center</button>
+                    <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('gal', 50, 85, 1)">Bottom</button>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="input-group" style="background:rgba(255,255,255,0.02); padding:1rem; border-radius:12px; border:1px solid var(--border-subtle);">
               <label class="input-label">🔗 Option 2: Image Web Link (URL)</label>
-              <input type="url" id="gal-url" placeholder="https://images.unsplash.com/..." />
+              <input type="url" id="gal-url" placeholder="https://images.unsplash.com/..." oninput="handleCropperUrl('gal', this.value)" />
             </div>
 
             <div class="input-group"><label class="input-label">Short Description</label><textarea id="gal-desc" rows="3" placeholder="Brief note about this event..."></textarea></div>
@@ -925,7 +930,7 @@
       </div>
     </div>
 
-    <!-- TAB 10: TEACHERS TEAM -->
+    <!-- TAB 10: TEACHERS TEAM (WITH MANUAL IMAGE FRAMER & EDIT) -->
     <div id="tab-teachers" class="tab-content">
       <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 2rem;">
         
@@ -941,10 +946,23 @@
             </div>
 
             <div class="input-group" style="background:rgba(255,255,255,0.02); padding:1rem; border-radius:12px; border:1px solid var(--border-subtle);">
-              <label class="input-label">🖼️ Upload Teacher Photo</label>
-              <input type="file" id="t-file" accept="image/*" onchange="previewTeacherImage(this)" style="padding:0.5rem; background:#11141a;" />
-              <div id="t-preview-box" style="display:none; margin-top:8px; text-align:center;">
-                <img id="t-preview-img" src="" style="max-height:130px; border-radius:10px; border:1px solid var(--border-subtle);" />
+              <label class="input-label">🖼️ Upload & Frame Teacher Photo</label>
+              <input type="file" id="t-file" accept="image/*" onchange="handleCropperFile('t', this)" style="padding:0.5rem; background:#11141a;" />
+              <div id="t-cropper-panel" class="cropper-panel">
+                <div class="cropper-stage" id="t-cropper-stage">
+                  <img id="t-cropper-img" src="" alt="Teacher Preview" />
+                  <div class="cropper-hint">✋ Drag photo so face is centered</div>
+                </div>
+                <div class="cropper-controls">
+                  <div class="cropper-slider-row"><span>Zoom</span><input type="range" id="t-zoom" min="1" max="2.5" step="0.02" value="1" oninput="updateCropperUI('t')" /><span id="t-zoom-val">1.00x</span></div>
+                  <div class="cropper-slider-row"><span>Left / Right</span><input type="range" id="t-pos-x" min="0" max="100" step="1" value="50" oninput="updateCropperUI('t')" /><span id="t-x-val">50%</span></div>
+                  <div class="cropper-slider-row"><span>Top / Bottom</span><input type="range" id="t-pos-y" min="0" max="100" step="1" value="15" oninput="updateCropperUI('t')" /><span id="t-y-val">15%</span></div>
+                  <div class="cropper-presets">
+                    <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('t', 50, 10, 1)">Top / Face</button>
+                    <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('t', 50, 50, 1)">Center</button>
+                    <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('t', 50, 15, 1.2)">Zoom Face</button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -971,6 +989,147 @@
   <!-- ============================================== -->
   <!-- MODALS -->
   <!-- ============================================== -->
+
+  <!-- PDF VIEWER MODAL -->
+  <div class="modal-overlay" id="pdf-viewer-modal">
+    <div class="modal-box" style="max-width: 900px; height: 88vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8rem; gap:10px; flex-wrap:wrap;">
+        <div style="min-width:0; flex:1;">
+          <h3 id="pdf-modal-title" style="font-size:1.1rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📄 Study Material PDF</h3>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a id="pdf-open-newtab" href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-view">↗ Open Tab</a>
+          <a id="pdf-download-btn" href="#" download="StudyMaterial.pdf" class="btn-action btn-edit">📥 Download</a>
+          <button onclick="closePdfModal()" style="background:none; border:none; color:#aaa; font-size:1.6rem; cursor:pointer; padding:0 4px;">×</button>
+        </div>
+      </div>
+      <iframe id="pdf-viewer-frame" src="about:blank" style="flex:1; width:100%; border:1px solid var(--border-subtle); border-radius:12px; background:#fff;"></iframe>
+    </div>
+  </div>
+
+  <!-- EDIT TEACHER + MANUAL PHOTO ADJUST MODAL -->
+  <div class="modal-overlay" id="edit-teacher-modal">
+    <div class="modal-box" style="max-width: 540px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.1rem;">
+        <div>
+          <h3 style="font-size:1.2rem; font-weight:800;">✏️ Edit & Adjust Teacher Photo</h3>
+          <p style="color:var(--text-muted); font-size:0.8rem;">Drag or zoom the photo so the face fits cleanly on the website</p>
+        </div>
+        <button onclick="closeEditTeacherModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer;">×</button>
+      </div>
+      <input type="hidden" id="et-id" />
+      <div class="input-group"><label class="input-label">Teacher Full Name</label><input type="text" id="et-name" required /></div>
+      <div class="input-group"><label class="input-label">Subject(s) Taught</label><input type="text" id="et-subject" required /></div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div class="input-group"><label class="input-label">Experience</label><input type="text" id="et-exp" required /></div>
+        <div class="input-group"><label class="input-label">Qualification</label><input type="text" id="et-qual" /></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Replace Photo (Optional)</label>
+        <input type="file" id="et-file" accept="image/*" onchange="handleCropperFile('et', this)" style="padding:0.5rem; background:#11141a;" />
+        <div id="et-cropper-panel" class="cropper-panel active">
+          <div class="cropper-stage" id="et-cropper-stage">
+            <img id="et-cropper-img" src="" alt="Edit Teacher Photo" />
+            <div class="cropper-hint">✋ Drag to reposition face</div>
+          </div>
+          <div class="cropper-controls">
+            <div class="cropper-slider-row"><span>Zoom</span><input type="range" id="et-zoom" min="1" max="2.5" step="0.02" value="1" oninput="updateCropperUI('et')" /><span id="et-zoom-val">1.00x</span></div>
+            <div class="cropper-slider-row"><span>Left / Right</span><input type="range" id="et-pos-x" min="0" max="100" step="1" value="50" oninput="updateCropperUI('et')" /><span id="et-x-val">50%</span></div>
+            <div class="cropper-slider-row"><span>Top / Bottom</span><input type="range" id="et-pos-y" min="0" max="100" step="1" value="15" oninput="updateCropperUI('et')" /><span id="et-y-val">15%</span></div>
+            <div class="cropper-presets">
+              <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('et', 50, 10, 1)">Top / Face</button>
+              <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('et', 50, 50, 1)">Center</button>
+              <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('et', 50, 15, 1.25)">Zoom Face</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="input-group"><label class="input-label">Description</label><textarea id="et-desc" rows="2"></textarea></div>
+      <button class="btn-create" id="btn-save-edit-teacher" onclick="saveEditedTeacher()">SAVE TEACHER & PHOTO ✓</button>
+      <button style="background:none; border:none; color:var(--text-muted); width:100%; margin-top:0.8rem; cursor:pointer;" onclick="closeEditTeacherModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- EDIT GALLERY + MANUAL PHOTO ADJUST MODAL -->
+  <div class="modal-overlay" id="edit-gallery-modal">
+    <div class="modal-box" style="max-width: 540px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.1rem;">
+        <div>
+          <h3 style="font-size:1.2rem; font-weight:800;">✏️ Edit & Adjust Gallery Photo</h3>
+          <p style="color:var(--text-muted); font-size:0.8rem;">Drag or zoom to adjust photo framing</p>
+        </div>
+        <button onclick="closeEditGalleryModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer;">×</button>
+      </div>
+      <input type="hidden" id="eg-id" />
+      <div class="input-group"><label class="input-label">Title / Event Name</label><input type="text" id="eg-title" required /></div>
+      <div class="input-group"><label class="input-label">Event Date</label><input type="date" id="eg-date" required /></div>
+      <div class="input-group">
+        <label class="input-label">Replace Photo (Optional)</label>
+        <input type="file" id="eg-file" accept="image/*" onchange="handleCropperFile('eg', this)" style="padding:0.5rem; background:#11141a;" />
+        <div id="eg-cropper-panel" class="cropper-panel active">
+          <div class="cropper-stage" id="eg-cropper-stage">
+            <img id="eg-cropper-img" src="" alt="Edit Gallery Photo" />
+            <div class="cropper-hint">✋ Drag to reposition</div>
+          </div>
+          <div class="cropper-controls">
+            <div class="cropper-slider-row"><span>Zoom</span><input type="range" id="eg-zoom" min="1" max="2.5" step="0.02" value="1" oninput="updateCropperUI('eg')" /><span id="eg-zoom-val">1.00x</span></div>
+            <div class="cropper-slider-row"><span>Left / Right</span><input type="range" id="eg-pos-x" min="0" max="100" step="1" value="50" oninput="updateCropperUI('eg')" /><span id="eg-x-val">50%</span></div>
+            <div class="cropper-slider-row"><span>Top / Bottom</span><input type="range" id="eg-pos-y" min="0" max="100" step="1" value="35" oninput="updateCropperUI('eg')" /><span id="eg-y-val">35%</span></div>
+            <div class="cropper-presets">
+              <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('eg', 50, 15, 1)">Top</button>
+              <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('eg', 50, 50, 1)">Center</button>
+              <button type="button" class="cropper-preset-btn" onclick="setCropperPreset('eg', 50, 85, 1)">Bottom</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="input-group"><label class="input-label">Description</label><textarea id="eg-desc" rows="2"></textarea></div>
+      <button class="btn-create" id="btn-save-edit-gallery" onclick="saveEditedGallery()">SAVE GALLERY PHOTO ✓</button>
+      <button style="background:none; border:none; color:var(--text-muted); width:100%; margin-top:0.8rem; cursor:pointer;" onclick="closeEditGalleryModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ADD STUDENT MODAL -->
+  <div class="modal-overlay" id="add-student-modal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem;">
+        <div>
+          <h3 style="font-size: 1.25rem; font-weight:800;">+ Add New Student</h3>
+          <p style="color:var(--text-muted); font-size:0.8rem;">Enroll a student directly from Admin Console</p>
+        </div>
+        <button onclick="closeAddStudentModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer;">×</button>
+      </div>
+      <div class="input-group"><label class="input-label">Full Name</label><input type="text" id="add-stu-name" placeholder="Aarav Sharma" required /></div>
+      <div class="input-group"><label class="input-label">Email Address</label><input type="email" id="add-stu-email" placeholder="student@gmail.com" required /></div>
+      <div class="input-group"><label class="input-label">Phone (10 Digits)</label><input type="tel" id="add-stu-phone" placeholder="9824528709" maxlength="10" required /></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="input-group">
+          <label class="input-label">Medium</label>
+          <select id="add-stu-medium">
+            <option value="English">English Medium</option>
+            <option value="Hindi">Hindi Medium</option>
+            <option value="Gujarati">Gujarati Medium</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Standard</label>
+          <select id="add-stu-std"></select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="input-group">
+          <label class="input-label">Payment Plan</label>
+          <select id="add-stu-plan">
+            <option value="One-Time">One-Time</option>
+            <option value="Monthly">Monthly</option>
+          </select>
+        </div>
+        <div class="input-group"><label class="input-label">Initial Password</label><input type="text" id="add-stu-pass" value="Student123" maxlength="20" required /></div>
+      </div>
+      <button class="btn-create" id="btn-add-student" onclick="submitAddStudent()">CREATE STUDENT ACCOUNT ✓</button>
+      <button style="background:none; border:none; color:var(--text-muted); width:100%; margin-top:0.8rem; cursor:pointer;" onclick="closeAddStudentModal()">Cancel</button>
+    </div>
+  </div>
 
   <!-- 1. WHATSAPP DIRECT ALERT MODAL -->
   <div class="modal-overlay" id="whatsapp-modal">
@@ -1018,6 +1177,7 @@
       </div>
 
       <input type="hidden" id="rec-student-id" />
+      <input type="hidden" id="rec-max-balance" value="0" />
       <div class="input-group"><label class="input-label">Student Name</label><input type="text" id="rec-student-name" disabled style="opacity:0.85; font-weight:700;" /></div>
       
       <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); padding:0.9rem; border-radius:12px; margin-bottom:1rem; font-size:0.85rem;" id="rec-balance-info"></div>
@@ -1063,14 +1223,14 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem;">
         <div>
           <h3 style="font-size: 1.25rem; font-weight:800;">Modify Student Profile</h3>
-          <p style="color:var(--text-muted); font-size:0.8rem;">Update details, fees, and payment plan</p>
+          <p style="color:var(--text-muted); font-size:0.8rem;">Update details, exact fees, and payment plan</p>
         </div>
         <button onclick="closeEditModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer;">×</button>
       </div>
       <input type="hidden" id="edit-id" />
       <div class="input-group"><label class="input-label">Full Name</label><input type="text" id="edit-name" required /></div>
       <div class="input-group"><label class="input-label">Email Address</label><input type="email" id="edit-email" required /></div>
-      <div class="input-group"><label class="input-label">Contact Phone</label><input type="text" id="edit-phone" maxlength="15" /></div>
+      <div class="input-group"><label class="input-label">Contact Phone (10 Digits)</label><input type="tel" id="edit-phone" maxlength="10" inputmode="numeric" /></div>
       <div class="input-group">
         <label class="input-label">Medium</label>
         <select id="edit-medium">
@@ -1094,14 +1254,15 @@
         </div>
         <div class="input-group">
           <label class="input-label">Monthly Fee (₹/month)</label>
-          <input type="number" id="edit-monthly-fee" placeholder="1500" />
+          <input type="number" id="edit-monthly-fee" min="0" placeholder="1500" />
         </div>
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <div class="input-group"><label class="input-label">Total Course Fee (₹)</label><input type="number" id="edit-total-fees" required /></div>
-        <div class="input-group"><label class="input-label">Actual Paid Amount (₹)</label><input type="number" id="edit-paid-amount" required /></div>
+        <div class="input-group"><label class="input-label">Total Course Fee (₹)</label><input type="number" id="edit-total-fees" min="0" oninput="updateEditBalancePreview()" required /></div>
+        <div class="input-group"><label class="input-label">Actual Paid Amount (₹)</label><input type="number" id="edit-paid-amount" min="0" oninput="updateEditBalancePreview()" required /></div>
       </div>
+      <div id="edit-balance-preview" style="font-size:0.8rem; color:var(--text-muted); margin:-0.4rem 0 1rem; font-weight:700;"></div>
       
       <div class="input-group">
         <label class="input-label">Fee Status</label>
@@ -1111,7 +1272,7 @@
         </select>
       </div>
 
-      <button class="btn-create" onclick="saveStudentEdit()">SAVE & UPDATE STUDENT ✓</button>
+      <button class="btn-create" id="btn-save-student-edit" onclick="saveStudentEdit()">SAVE & UPDATE STUDENT ✓</button>
       <button style="background:none; border:none; color:var(--text-muted); width:100%; margin-top:0.8rem; cursor:pointer;" onclick="closeEditModal()">Cancel</button>
     </div>
   </div>
@@ -1199,14 +1360,14 @@
       <div class="input-group"><label class="input-label">Standard / Class</label><input type="text" id="modal-fee-std-display" disabled style="opacity:0.85; font-weight:700; color:var(--accent-orange);" /></div>
       
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <div class="input-group"><label class="input-label">Full Course Fee (₹)</label><input type="number" id="modal-fee-amount" required /></div>
-        <div class="input-group"><label class="input-label">Default Monthly Fee (₹)</label><input type="number" id="modal-fee-monthly" required /></div>
+        <div class="input-group"><label class="input-label">Full Course Fee (₹)</label><input type="number" id="modal-fee-amount" min="0" required /></div>
+        <div class="input-group"><label class="input-label">Default Monthly Fee (₹)</label><input type="number" id="modal-fee-monthly" min="0" required /></div>
       </div>
 
       <div style="margin: 1.2rem 0; background:rgba(255,255,255,0.04); padding:1rem; border-radius:12px; border:1px solid var(--border-subtle);">
         <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:0.88rem;">
-          <input type="checkbox" id="modal-fee-apply-existing" style="width:18px; height:18px; cursor:pointer;" checked />
-          <span>Apply updated fee to all existing enrolled students of this class</span>
+          <input type="checkbox" id="modal-fee-apply-existing" style="width:18px; height:18px; cursor:pointer;" />
+          <span>Also overwrite fees for all existing enrolled students in this class (Keep unchecked for new admissions only)</span>
         </label>
       </div>
       <button class="btn-create" onclick="saveClassFee()">UPDATE CLASS FEE ✓</button>
@@ -1227,7 +1388,6 @@
     </div>
   </div>
 
-  <!-- FOOTER -->
   <footer>
     <div style="max-width:1400px; margin:0 auto; display:flex; justify-content:space-between; flex-wrap:wrap; gap:2rem; font-size:0.85rem; color:var(--text-muted);">
       <div>
@@ -1239,15 +1399,54 @@
       </div>
       <div style="text-align:right;">
         <div>© 2026 SHAPE & SHINE COACHING. ALL RIGHTS RESERVED.</div>
-        <div style="font-size:0.75rem; margin-top:4px;">Design & Developed By Hitesh Innovations</div>
+        <div style="font-size:0.75rem; margin-top:4px;">Design & Developed By<a href="https://stackblueprint-io.vercel.app/company"> Hitesh Innovation IT</a></div>
       </div>
     </div>
   </footer>
 
   <script>
+    // ========================================================
+    // SECURITY UTILITIES (XSS PREVENTION + URL SANITIZATION)
+    // ========================================================
+    function escHtml(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function safeUrl(raw) {
+      if (!raw) return '#';
+      const s = String(raw).trim();
+      if (/^https?:\/\//i.test(s)) return s;
+      return '#';
+    }
+
+    function safeImageSrc(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+      if (/^https?:\/\//i.test(s)) return s;
+      return '';
+    }
+
+    function safeParseUser() {
+      try {
+        const raw = localStorage.getItem('user');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.href = 'index.html';
+    }
+
     const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('user'));
-    if (!token || !user || user.role !== 'admin') location.href = 'index.html';
+    const user = safeParseUser();
+    if (!token || !user || user.role !== 'admin') {
+      logoutAdmin();
+    }
 
     const ALL_STANDARDS = [
       "1st Standard", "2nd Standard", "3rd Standard", "4th Standard", "5th Standard",
@@ -1263,12 +1462,13 @@
     let cachedTeachers = [];
     let cachedSettings = {};
     let cachedEvents = [];
+    let cachedMaterials = [];
     let selectedStandardFilter = 'ALL';
     let currentAnalyticsPeriod = 'all';
     let activeChatStudentId = null;
     let pendingConfirmAction = null;
+    let activePdfBlobUrl = null;
     
-    // Live Chart Instances
     let revenueDonutInstance = null;
     let revenueBarInstance = null;
     let studentsPieInstance = null;
@@ -1278,7 +1478,7 @@
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = `toast ${type}`;
-      toast.innerHTML = `<span>${type === 'success' ? '✓' : '✖'}</span> ${message}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✓' : '✖'}</span> ${escHtml(message)}`;
       container.appendChild(toast);
       setTimeout(() => toast.classList.add('show'), 20);
       setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3500);
@@ -1297,17 +1497,21 @@
     }
 
     document.getElementById('confirm-modal-yes').addEventListener('click', () => {
-      if(pendingConfirmAction) pendingConfirmAction();
+      if (pendingConfirmAction) pendingConfirmAction();
       closeConfirmModal();
     });
 
     // ========================================================
-    // FAST TAB SWITCHING + SMART DATA REFRESH
-    // - only the visible tab is rendered (other tabs render when opened)
-    // - unchanged server data is skipped completely (no re-render)
-    // - polling pauses when the screen is hidden, a popup is open or the user is scrolling
+    // TAB SWITCHING & PERSISTENT STATE ACROSS BROWSER RESTARTS
     // ========================================================
-    let currentTab = 'dashboard';
+    const VALID_TABS = ['dashboard', 'students', 'attendance', 'timings', 'fees-setup', 'messaging', 'notices', 'materials', 'gallery', 'teachers'];
+    let currentTab = (() => {
+      try {
+        const saved = localStorage.getItem('adm_tab');
+        return VALID_TABS.includes(saved) ? saved : 'dashboard';
+      } catch (e) { return 'dashboard'; }
+    })();
+
     let lastPayload = '';
     let lastData = null;
     let dataVersion = 0;
@@ -1321,7 +1525,6 @@
     );
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    // ---------- MEDIUM (English / Hindi / Gujarati) ----------
     const MEDIUM_ORDER = ['English', 'Hindi', 'Gujarati'];
     const MEDIUM_LABELS = { English: 'English', Hindi: 'हिन्दी<span class="m-sub"> Hindi</span>', Gujarati: 'ગુજરાતી<span class="m-sub"> Gujarati</span>' };
     const MEDIUM_TABS = ['students', 'attendance', 'timings', 'fees-setup', 'notices', 'materials'];
@@ -1390,24 +1593,17 @@
         case 'notices':
           renderNoticesTable(cachedEvents);
           document.getElementById('marks-tbody').innerHTML = (data.marks || []).map(mk => `
-          <tr>
-            <td><strong>${mk.student_name}</strong></td>
-            <td>${mk.test_name}</td>
-            <td>${mk.subject}</td>
-            <td><strong style="color:var(--accent-orange);">${mk.score}</strong> / ${mk.total_marks}</td>
-            <td><button class="btn-action btn-delete" onclick="promptDeleteMark(${mk.id})">Delete</button></td>
-          </tr>
-        `).join('');
+            <tr>
+              <td><strong>${escHtml(mk.student_name)}</strong></td>
+              <td>${escHtml(mk.test_name)}</td>
+              <td>${escHtml(mk.subject)}</td>
+              <td><strong style="color:var(--accent-orange);">${Number(mk.score)}</strong> / ${Number(mk.total_marks)}</td>
+              <td><button class="btn-action btn-delete" onclick="promptDeleteMark(${Number(mk.id)})">Delete</button></td>
+            </tr>
+          `).join('');
           break;
         case 'materials':
-          document.getElementById('materials-tbody').innerHTML = (data.materials || []).map(mat => `
-          <tr>
-            <td><strong>${mat.title}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${mat.subject}</div></td>
-            <td><span style="color:var(--accent-orange); font-weight:700;">${mat.standard}</span><div><span class="medium-tag">${(mat.medium && mat.medium !== 'All') ? mat.medium + ' Medium' : 'All Mediums'}</span></div></td>
-            <td>${mat.has_pdf ? '📄 PDF Document' : '🔗 Web Link'}</td>
-            <td><button class="btn-action btn-delete" onclick="promptDeleteMaterial(${mat.id})">Delete</button></td>
-          </tr>
-        `).join('');
+          renderMaterialsTable();
           break;
         case 'gallery':
           renderAdminGallery();
@@ -1419,7 +1615,9 @@
     }
 
     function switchTab(tabId, btnElement = null) {
+      if (!VALID_TABS.includes(tabId)) tabId = 'dashboard';
       currentTab = tabId;
+      try { localStorage.setItem('adm_tab', tabId); } catch (e) {}
       updateMediumBarVisibility(tabId);
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -1430,7 +1628,6 @@
       const btn = btnElement || document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
       if (btn) {
         btn.classList.add('active');
-        // keep the active tab visible inside the swipeable nav on mobile
         if (btn.scrollIntoView) btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
       }
 
@@ -1450,17 +1647,13 @@
     async function doFetchAdminData(isPoll) {
       try {
         const res = await fetch('/api/admin/data', { headers: { 'Authorization': `Bearer ${token}` } });
-        if(res.status === 401 || res.status === 403) {
-          localStorage.clear();
-          location.href = 'index.html';
+        if (res.status === 401 || res.status === 403) {
+          logoutAdmin();
           return;
         }
         const text = await res.text();
-
-        // nothing changed on the server -> skip all rendering work
         if (text === lastPayload) return;
 
-        // background refresh waits while the user is scrolling/swiping (zero jank)
         if (isPoll) {
           let waits = 0;
           while (Date.now() - lastScrollTs < 500 && waits++ < 8) await sleep(250);
@@ -1479,17 +1672,17 @@
         cachedTeachers = data.teachers || [];
         cachedSettings = data.settings || {};
         cachedEvents = data.events || [];
+        cachedMaterials = data.materials || [];
 
         document.getElementById('stat-students').innerText = cachedStudents.length;
         document.getElementById('stat-paid').innerText = cachedStudents.filter(s => s.fee_status === 'Paid').length;
         document.getElementById('stat-leads').innerText = (data.inquiries || []).length;
         document.getElementById('stat-notices').innerText = cachedEvents.length;
 
-        // Badges
         const msgBadge = document.getElementById('nav-msg-badge');
         if (Number(data.unread_messages) > 0) {
           msgBadge.style.display = 'inline-flex';
-          msgBadge.innerText = `● * ${data.unread_messages} New`;
+          msgBadge.innerText = `● * ${Number(data.unread_messages)} New`;
         } else {
           msgBadge.style.display = 'none';
         }
@@ -1497,7 +1690,7 @@
         const inqBadge = document.getElementById('nav-inquiry-badge');
         if (Number(data.unread_inquiries) > 0) {
           inqBadge.style.display = 'inline-flex';
-          inqBadge.innerText = `● * ${data.unread_inquiries} New`;
+          inqBadge.innerText = `● * ${Number(data.unread_inquiries)} New`;
         } else {
           inqBadge.style.display = 'none';
         }
@@ -1505,30 +1698,28 @@
         populateStandardDropdowns();
         renderMediumBar();
 
-        // student dropdown for new chat: rebuild only if the student list really changed
         const selectKey = cachedStudents.map(s => `${s.id}|${s.name}|${s.standard}|${medOf(s)}`).join(';');
         if (selectKey !== lastStudentSelectKey) {
           lastStudentSelectKey = selectKey;
-          document.getElementById('new-chat-student-select').innerHTML = `<option value="">+ Choose Student</option>` + cachedStudents.map(s => `<option value="${s.id}">${s.name} (${s.standard}, ${medOf(s)})</option>`).join('');
+          document.getElementById('new-chat-student-select').innerHTML = `<option value="">+ Choose Student</option>` + cachedStudents.map(s => `<option value="${Number(s.id)}">${escHtml(s.name)} (${escHtml(s.standard)}, ${escHtml(medOf(s))})</option>`).join('');
         }
 
         if (!document.getElementById('att-select-date').value) {
           document.getElementById('att-select-date').value = new Date().toISOString().split('T')[0];
         }
 
-        // render only what the admin is looking at right now
         await new Promise(r => requestAnimationFrame(r));
-        if (currentTab !== 'attendance') renderTab(currentTab);
+        if (currentTab === 'attendance') loadAttendanceList();
+        else renderTab(currentTab);
 
-      } catch(e) {
+      } catch (e) {
         console.error(e);
       }
     }
 
-    updateMediumBarVisibility('dashboard');
+    switchTab(currentTab);
     { const _ms = document.getElementById('mat-medium'); if (_ms) _ms.value = currentMedium; }
 
-    // First load (Chart.js is deferred, so wait for the page scripts to be ready)
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => fetchAdminData());
     } else {
@@ -1536,7 +1727,7 @@
     }
 
     function populateStandardDropdowns() {
-      const stdOpts = ALL_STANDARDS.map(std => `<option value="${std}">${std}</option>`).join('');
+      const stdOpts = ALL_STANDARDS.map(std => `<option value="${escHtml(std)}">${escHtml(std)}</option>`).join('');
       
       const bulkSelect = document.getElementById('bulk-marks-std');
       if (bulkSelect && bulkSelect.children.length <= 1) {
@@ -1544,9 +1735,7 @@
       }
 
       const attSelect = document.getElementById('att-select-std');
-      if (attSelect && attSelect.children.length === 0) {
-        attSelect.innerHTML = stdOpts;
-      }
+      if (attSelect && attSelect.children.length === 0) attSelect.innerHTML = stdOpts;
 
       const matSelect = document.getElementById('mat-std');
       if (matSelect && matSelect.children.length <= 2) {
@@ -1554,25 +1743,269 @@
       }
 
       const editStd = document.getElementById('edit-std');
-      if (editStd && editStd.children.length === 0) {
-        editStd.innerHTML = stdOpts;
+      if (editStd && editStd.children.length === 0) editStd.innerHTML = stdOpts;
+
+      const addStd = document.getElementById('add-stu-std');
+      if (addStd && addStd.children.length === 0) {
+        addStd.innerHTML = stdOpts;
+        addStd.value = '10th Standard (Board)';
       }
 
       const promoteStd = document.getElementById('promote-next-std');
-      if (promoteStd && promoteStd.children.length === 0) {
-        promoteStd.innerHTML = stdOpts;
-      }
+      if (promoteStd && promoteStd.children.length === 0) promoteStd.innerHTML = stdOpts;
 
       const anStd = document.getElementById('analytics-std-filter');
-      if (anStd && anStd.children.length === 0) {
-        anStd.innerHTML = `<option value="ALL">All Standards</option>` + stdOpts;
-      }
+      if (anStd && anStd.children.length === 0) anStd.innerHTML = `<option value="ALL">All Standards</option>` + stdOpts;
 
-      if(!document.getElementById('gal-date').value) {
-        document.getElementById('gal-date').value = new Date().toISOString().split('T')[0];
+      if (!document.getElementById('gal-date').value) document.getElementById('gal-date').value = new Date().toISOString().split('T')[0];
+      if (!document.getElementById('ev-date').value) document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
+    }
+
+    // ========================================================
+    // INTERACTIVE MANUAL IMAGE FRAMER / CROPPER (TEACHERS & GALLERY)
+    // ========================================================
+    const cropperState = {
+      t:   { zoom: 1, x: 50, y: 15, src: '' },
+      et:  { zoom: 1, x: 50, y: 15, src: '' },
+      gal: { zoom: 1, x: 50, y: 35, src: '' },
+      eg:  { zoom: 1, x: 50, y: 35, src: '' }
+    };
+
+    function bindCropperDrag(prefix) {
+      const stage = document.getElementById(`${prefix}-cropper-stage`);
+      if (!stage || stage.dataset.dragBound) return;
+      stage.dataset.dragBound = '1';
+      let dragging = false, startX = 0, startY = 0, origX = 50, origY = 50;
+
+      stage.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = cropperState[prefix].x;
+        origY = cropperState[prefix].y;
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = stage.getBoundingClientRect();
+        const dx = ((e.clientX - startX) / Math.max(1, rect.width)) * 100;
+        const dy = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
+        cropperState[prefix].x = Math.max(0, Math.min(100, Math.round(origX - dx)));
+        cropperState[prefix].y = Math.max(0, Math.min(100, Math.round(origY - dy)));
+        document.getElementById(`${prefix}-pos-x`).value = cropperState[prefix].x;
+        document.getElementById(`${prefix}-pos-y`).value = cropperState[prefix].y;
+        applyCropperTransform(prefix);
+      });
+
+      const stop = () => { dragging = false; };
+      stage.addEventListener('pointerup', stop);
+      stage.addEventListener('pointercancel', stop);
+    }
+
+    function applyCropperTransform(prefix) {
+      const img = document.getElementById(`${prefix}-cropper-img`);
+      const st = cropperState[prefix];
+      if (!img) return;
+      img.style.objectPosition = `${st.x}% ${st.y}%`;
+      img.style.transformOrigin = `${st.x}% ${st.y}%`;
+      img.style.transform = `scale(${st.zoom})`;
+      document.getElementById(`${prefix}-zoom-val`).innerText = `${st.zoom.toFixed(2)}x`;
+      document.getElementById(`${prefix}-x-val`).innerText = `${st.x}%`;
+      document.getElementById(`${prefix}-y-val`).innerText = `${st.y}%`;
+    }
+
+    function updateCropperUI(prefix) {
+      cropperState[prefix].zoom = Number(document.getElementById(`${prefix}-zoom`).value) || 1;
+      cropperState[prefix].x = Number(document.getElementById(`${prefix}-pos-x`).value);
+      cropperState[prefix].y = Number(document.getElementById(`${prefix}-pos-y`).value);
+      applyCropperTransform(prefix);
+    }
+
+    function setCropperPreset(prefix, x, y, zoom) {
+      cropperState[prefix].x = x;
+      cropperState[prefix].y = y;
+      cropperState[prefix].zoom = zoom;
+      document.getElementById(`${prefix}-pos-x`).value = x;
+      document.getElementById(`${prefix}-pos-y`).value = y;
+      document.getElementById(`${prefix}-zoom`).value = zoom;
+      applyCropperTransform(prefix);
+    }
+
+    function loadIntoCropper(prefix, src, defaultY = 15) {
+      cropperState[prefix].src = src;
+      const panel = document.getElementById(`${prefix}-cropper-panel`);
+      const img = document.getElementById(`${prefix}-cropper-img`);
+      if (!src) {
+        panel.classList.remove('active');
+        img.src = '';
+        return;
       }
-      if(!document.getElementById('ev-date').value) {
-        document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
+      img.src = src;
+      panel.classList.add('active');
+      setCropperPreset(prefix, 50, defaultY, 1);
+      bindCropperDrag(prefix);
+    }
+
+    function handleCropperFile(prefix, input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => loadIntoCropper(prefix, e.target.result, (prefix === 't' || prefix === 'et') ? 15 : 35);
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function handleCropperUrl(prefix, urlVal) {
+      const cleaned = safeImageSrc(urlVal);
+      if (cleaned) loadIntoCropper(prefix, cleaned, 35);
+    }
+
+    function exportFramedImage(prefix, outW = 900, outH = 600) {
+      const st = cropperState[prefix];
+      if (!st.src) return Promise.resolve('');
+      return new Promise((resolve) => {
+        const img = new Image();
+        if (/^https?:\/\//i.test(st.src)) img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = outW;
+            canvas.height = outH;
+            const ctx = canvas.getContext('2d');
+
+            const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+            const boxRatio = outW / outH;
+            let drawW, drawH;
+            if (imgRatio > boxRatio) {
+              drawH = outH;
+              drawW = drawH * imgRatio;
+            } else {
+              drawW = outW;
+              drawH = drawW / imgRatio;
+            }
+            const zoomedW = drawW * st.zoom;
+            const zoomedH = drawH * st.zoom;
+            const offsetX = (outW - zoomedW) * (st.x / 100);
+            const offsetY = (outH - zoomedH) * (st.y / 100);
+
+            ctx.fillStyle = '#11141a';
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.drawImage(img, offsetX, offsetY, zoomedW, zoomedH);
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
+          } catch (err) {
+            resolve(st.src); // CORS fallback for remote URLs
+          }
+        };
+        img.onerror = () => resolve(st.src);
+        img.src = st.src;
+      });
+    }
+
+    // ========================================================
+    // STUDY MATERIALS TABLE + IN-APP PDF VIEWER MODAL
+    // ========================================================
+    function renderMaterialsTable() {
+      const tbody = document.getElementById('materials-tbody');
+      if (!cachedMaterials || cachedMaterials.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No study materials uploaded yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = cachedMaterials.map(mat => {
+        const hasPdf = Boolean(mat.has_pdf || mat.file_data);
+        const link = safeUrl(mat.file_link);
+        const hasLink = link !== '#';
+
+        return `
+          <tr>
+            <td>
+              <strong>${escHtml(mat.title)}</strong>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${escHtml(mat.subject)}</div>
+            </td>
+            <td>
+              <span style="color:var(--accent-orange); font-weight:700;">${escHtml(mat.standard)}</span>
+              <div><span class="medium-tag">${(mat.medium && mat.medium !== 'All') ? escHtml(mat.medium) + ' Medium' : 'All Mediums'}</span></div>
+            </td>
+            <td>${hasPdf ? '📄 PDF Document' : '🔗 Web Link'}</td>
+            <td>
+              <div class="actions-flex-container">
+                ${hasPdf ? `<button class="btn-action btn-view" onclick="viewAdminPdf(${Number(mat.id)})">👁️ View PDF</button>` : ''}
+                ${hasPdf ? `<button class="btn-action btn-edit" onclick="downloadAdminPdf(${Number(mat.id)})">📥 Download</button>` : ''}
+                ${hasLink ? `<a href="${escHtml(link)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-view">🔗 Open Link</a>` : ''}
+                <button class="btn-action btn-delete" onclick="promptDeleteMaterial(${Number(mat.id)})">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function dataUrlToPdfBlobUrl(dataUrl) {
+      if (!dataUrl || !/^data:application\/pdf;base64,/i.test(dataUrl)) return null;
+      const b64 = dataUrl.split(',')[1];
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      return URL.createObjectURL(blob);
+    }
+
+    async function viewAdminPdf(materialId) {
+      const mat = cachedMaterials.find(m => Number(m.id) === Number(materialId));
+      try {
+        showToast('Opening PDF...');
+        const res = await fetch(`/api/materials/file/${Number(materialId)}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const blobUrl = dataUrlToPdfBlobUrl(data.file_data);
+        if (!blobUrl) {
+          showToast('Valid PDF file not found', 'error');
+          return;
+        }
+        if (activePdfBlobUrl) URL.revokeObjectURL(activePdfBlobUrl);
+        activePdfBlobUrl = blobUrl;
+
+        document.getElementById('pdf-modal-title').innerText = `📄 ${mat ? mat.title : (data.file_name || 'Study Material PDF')}`;
+        document.getElementById('pdf-viewer-frame').src = blobUrl;
+        document.getElementById('pdf-open-newtab').href = blobUrl;
+        const dlBtn = document.getElementById('pdf-download-btn');
+        dlBtn.href = blobUrl;
+        dlBtn.download = data.file_name || 'ShapeAndShine_Notes.pdf';
+        document.getElementById('pdf-viewer-modal').style.display = 'flex';
+      } catch (e) {
+        showToast('Error opening PDF file', 'error');
+      }
+    }
+
+    async function downloadAdminPdf(materialId) {
+      try {
+        const res = await fetch(`/api/materials/file/${Number(materialId)}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const blobUrl = dataUrlToPdfBlobUrl(data.file_data);
+        if (!blobUrl) {
+          showToast('PDF file not available', 'error');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = data.file_name || 'ShapeAndShine_Notes.pdf';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+      } catch (e) {
+        showToast('Download failed', 'error');
+      }
+    }
+
+    function closePdfModal() {
+      document.getElementById('pdf-viewer-modal').style.display = 'none';
+      document.getElementById('pdf-viewer-frame').src = 'about:blank';
+      if (activePdfBlobUrl) {
+        URL.revokeObjectURL(activePdfBlobUrl);
+        activePdfBlobUrl = null;
       }
     }
 
@@ -1592,14 +2025,12 @@
 
       tbody.innerHTML = events.map(ev => `
         <tr>
-          <td><strong style="color:#fff;">${ev.title}</strong></td>
-          <td><span class="badge" style="background:rgba(232, 89, 12, 0.15); color:var(--accent-orange);">${ev.category || 'Notice'}</span></td>
-          <td><span style="font-size:0.82rem; color:var(--text-muted);">${ev.date}</span></td>
-          <td><div style="font-size:0.82rem; color:var(--text-muted); max-width:280px; line-height:1.4;">${ev.description || '-'}</div></td>
+          <td><strong style="color:#fff;">${escHtml(ev.title)}</strong></td>
+          <td><span class="badge" style="background:rgba(232, 89, 12, 0.15); color:var(--accent-orange);">${escHtml(ev.category || 'Notice')}</span></td>
+          <td><span style="font-size:0.82rem; color:var(--text-muted);">${escHtml(ev.date)}</span></td>
+          <td><div style="font-size:0.82rem; color:var(--text-muted); max-width:280px; line-height:1.4;">${escHtml(ev.description || '-')}</div></td>
           <td>
-            <button class="btn-action btn-delete" onclick="promptDeleteEvent(${ev.id})">
-              Delete
-            </button>
+            <button class="btn-action btn-delete" onclick="promptDeleteEvent(${Number(ev.id)})">Delete</button>
           </td>
         </tr>
       `).join('');
@@ -1634,7 +2065,7 @@
 
     function promptDeleteEvent(id) {
       openConfirmModal('Delete Notice', 'Are you sure you want to delete this notice announcement from the website?', async () => {
-        const res = await fetch(`/api/admin/events/${id}`, {
+        const res = await fetch(`/api/admin/events/${Number(id)}`, {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -1674,26 +2105,22 @@
       }
       document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
       const titleElem = document.getElementById('revenue-chart-title');
-      if (titleElem) titleElem.innerHTML = `<span>📊</span> REVENUE FROM ${sDate} TO ${eDate}`;
+      if (titleElem) titleElem.innerText = `📊 REVENUE FROM ${sDate} TO ${eDate}`;
       runAnalyticsQuery();
     }
 
-    function escHtml(v) {
-      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
     let analyticsPieNames = [];
+
+    function exactFee(val, fallback) {
+      return (val !== undefined && val !== null && val !== '' && !isNaN(Number(val))) ? Math.max(0, Number(val)) : fallback;
+    }
 
     async function runAnalyticsQuery() {
       const stdFilter = document.getElementById('analytics-std-filter')?.value || 'ALL';
-
       const mediumFilter = document.getElementById('analytics-medium-filter')?.value || 'ALL';
       let studentsToAnalyze = cachedStudents;
-      if (mediumFilter !== 'ALL') {
-        studentsToAnalyze = studentsToAnalyze.filter(s => medOf(s) === mediumFilter);
-      }
-      if (stdFilter !== 'ALL') {
-        studentsToAnalyze = studentsToAnalyze.filter(s => s.standard === stdFilter);
-      }
+      if (mediumFilter !== 'ALL') studentsToAnalyze = studentsToAnalyze.filter(s => medOf(s) === mediumFilter);
+      if (stdFilter !== 'ALL') studentsToAnalyze = studentsToAnalyze.filter(s => s.standard === stdFilter);
 
       const stdMap = {};
       let grandExpected = 0;
@@ -1704,8 +2131,8 @@
         const med = medOf(s);
         const key = med + '|' + std;
         if (!stdMap[key]) {
-          const feeObj = cachedStandardFees.find(f => f.standard === std && (f.medium || 'English') === med);
-          const baseFee = feeObj ? Number(feeObj.fee_amount) : Number(s.total_fees || 15000);
+          const feeObj = cachedStandardFees.find(f => f.standard === std && (!f.medium || f.medium === med));
+          const baseFee = feeObj ? exactFee(feeObj.fee_amount, 15000) : exactFee(s.total_fees, 15000);
           stdMap[key] = {
             standard: std,
             medium: med,
@@ -1718,8 +2145,8 @@
           };
         }
         stdMap[key].student_count += 1;
-        const tFee = Math.max(0, Number(s.total_fees || stdMap[key].fee_per_student));
-        const pAmt = Math.min(tFee, Math.max(0, Number(s.paid_amount || 0)));
+        const tFee = exactFee(s.total_fees, stdMap[key].fee_per_student);
+        const pAmt = Math.min(tFee, exactFee(s.paid_amount, 0));
         stdMap[key].students.push({ name: s.name || 'Unnamed', paid: pAmt >= tFee && tFee > 0 });
 
         stdMap[key].total_expected += tFee;
@@ -1740,19 +2167,17 @@
       const shortLbl = (s) => s.standard.replace(' Standard', 'th').replace(' (Board)', '') + (mediumFilter === 'ALL' ? ' · ' + medAbbr[s.medium] : '');
       const grandPending = Math.max(0, grandExpected - grandCollected);
 
-      // KPI Numbers
       document.getElementById('analytics-total-expected').innerText = `₹${grandExpected.toLocaleString()}`;
       document.getElementById('chart-collected').innerText = `₹${grandCollected.toLocaleString()}`;
       document.getElementById('chart-pending').innerText = `₹${grandPending.toLocaleString()}`;
 
-      // Table
       const tbody = document.getElementById('analytics-details-tbody');
       if (statsList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No enrolled students found for this selection.</td></tr>`;
       } else {
         tbody.innerHTML = statsList.map(item => `
           <tr>
-            <td data-label="Class"><div><strong style="color:var(--accent-orange);">${item.standard}</strong><div><span class="medium-tag">${item.medium} Medium</span></div></div></td>
+            <td data-label="Class"><div><strong style="color:var(--accent-orange);">${escHtml(item.standard)}</strong><div><span class="medium-tag">${escHtml(item.medium)} Medium</span></div></div></td>
             <td data-label="Students Enrolled">
               <div><strong>${item.student_count}</strong> Students</div>
               <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; max-height:130px; overflow-y:auto;">
@@ -1767,9 +2192,8 @@
         `).join('');
       }
 
-      if (typeof Chart === 'undefined') return; // Chart.js still loading / offline
+      if (typeof Chart === 'undefined') return;
 
-      // Chart 1: Donut Ratio
       const donutData = (grandCollected === 0 && grandPending === 0) ? [1, 0] : [grandCollected, grandPending];
       const donutColors = (grandCollected === 0 && grandPending === 0) ? ['#333', '#444'] : ['#2ed573', '#ff4757'];
 
@@ -1778,23 +2202,13 @@
         revenueDonutInstance.data.datasets[0].backgroundColor = donutColors;
         revenueDonutInstance.update('none');
       } else {
-        const ctxDonut = document.getElementById('revenuePieChart').getContext('2d');
-        revenueDonutInstance = new Chart(ctxDonut, {
+        revenueDonutInstance = new Chart(document.getElementById('revenuePieChart').getContext('2d'), {
           type: 'doughnut',
-          data: {
-            labels: ['Collected (Paid)', 'Pending (Due)'],
-            datasets: [{ data: donutData, backgroundColor: donutColors, borderWidth: 0 }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            cutout: '72%'
-          }
+          data: { labels: ['Collected (Paid)', 'Pending (Due)'], datasets: [{ data: donutData, backgroundColor: donutColors, borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '72%' }
         });
       }
 
-      // Chart 2: Bar Chart
       const barLabels = statsList.map(shortLbl);
       const barExpected = statsList.map(s => s.total_expected);
       const barCollected = statsList.map(s => s.total_collected);
@@ -1805,8 +2219,7 @@
         revenueBarInstance.data.datasets[1].data = barCollected.length > 0 ? barCollected : [0];
         revenueBarInstance.update('none');
       } else {
-        const ctxBar = document.getElementById('revenueBarChart').getContext('2d');
-        revenueBarInstance = new Chart(ctxBar, {
+        revenueBarInstance = new Chart(document.getElementById('revenueBarChart').getContext('2d'), {
           type: 'bar',
           data: {
             labels: barLabels.length > 0 ? barLabels : ['No Students'],
@@ -1827,7 +2240,6 @@
         });
       }
 
-      // Chart 3: Pie Chart
       const pieLabels = statsList.map(shortLbl);
       const pieCounts = statsList.map(s => s.student_count);
       analyticsPieNames = statsList.map(s => s.students.map(st => st.name));
@@ -1839,16 +2251,11 @@
         studentsPieInstance.data.datasets[0].backgroundColor = pieColors.slice(0, Math.max(1, pieLabels.length));
         studentsPieInstance.update('none');
       } else {
-        const ctxPie = document.getElementById('studentsPieChart').getContext('2d');
-        studentsPieInstance = new Chart(ctxPie, {
+        studentsPieInstance = new Chart(document.getElementById('studentsPieChart').getContext('2d'), {
           type: 'pie',
           data: {
             labels: pieLabels.length > 0 ? pieLabels : ['No Students'],
-            datasets: [{
-              data: pieCounts.length > 0 ? pieCounts : [1],
-              backgroundColor: pieColors.slice(0, Math.max(1, pieLabels.length)),
-              borderWidth: 0
-            }]
+            datasets: [{ data: pieCounts.length > 0 ? pieCounts : [1], backgroundColor: pieColors.slice(0, Math.max(1, pieLabels.length)), borderWidth: 0 }]
           },
           options: {
             responsive: true,
@@ -1862,17 +2269,11 @@
       }
     }
 
-    // BACKUP DOWNLOAD
     async function downloadBackupDatabase() {
       try {
         showToast('Preparing backup database export...');
-        const res = await fetch('/api/admin/backup/download', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!res.ok) {
-          showToast('Backup download failed.', 'error');
-          return;
-        }
+        const res = await fetch('/api/admin/backup/download', { headers: { 'Authorization': `Bearer ${token}` } });
+        if (!res.ok) { showToast('Backup download failed.', 'error'); return; }
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1883,24 +2284,16 @@
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
         showToast('Database backup downloaded successfully!');
-      } catch(e) {
-        showToast('Download error: ' + e.message, 'error');
-      }
+      } catch (e) { showToast('Download error: ' + e.message, 'error'); }
     }
 
-    // EXPORT CSV
     async function exportStudentsCsv() {
       try {
         showToast('Preparing Excel (CSV) report...');
         const expMedium = currentTab === 'students' ? currentMedium : (document.getElementById('analytics-medium-filter')?.value || 'ALL');
         const expQuery = expMedium && expMedium !== 'ALL' ? `?medium=${encodeURIComponent(expMedium)}` : '';
-        const res = await fetch('/api/admin/export/students' + expQuery, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!res.ok) {
-          showToast('Export failed.', 'error');
-          return;
-        }
+        const res = await fetch('/api/admin/export/students' + expQuery, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (!res.ok) { showToast('Export failed.', 'error'); return; }
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1911,31 +2304,23 @@
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
         showToast('Students report (CSV) downloaded successfully!');
-      } catch(e) {
-        showToast('Download error, please try again.', 'error');
-      }
+      } catch (e) { showToast('Download error, please try again.', 'error'); }
     }
 
     function formatIndianTime(rawTime) {
       if (!rawTime) return '';
-      if (rawTime.includes('/') && (rawTime.includes('am') || rawTime.includes('pm') || rawTime.includes('AM') || rawTime.includes('PM'))) {
-        return rawTime;
-      }
+      if (rawTime.includes('/') && (rawTime.includes('am') || rawTime.includes('pm') || rawTime.includes('AM') || rawTime.includes('PM'))) return rawTime;
       const d = new Date(rawTime.includes('T') ? rawTime : rawTime.replace(' ', 'T') + 'Z');
       if (isNaN(d.getTime())) return rawTime;
-      return d.toLocaleString('en-IN', {
-        day: '2-digit', month: 'short', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', hour12: true
-      });
+      return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
     }
 
+    // ========================================================
     // 1-ON-1 CHAT HUB
+    // ========================================================
     function renderChatHub() {
       const threadContainer = document.getElementById('chat-thread-list');
-      
-      const activeChatStudents = cachedStudents.filter(s => {
-        return cachedMessages.some(m => Number(m.student_id) === Number(s.id));
-      });
+      const activeChatStudents = cachedStudents.filter(s => cachedMessages.some(m => Number(m.student_id) === Number(s.id)));
 
       activeChatStudents.sort((a, b) => {
         const aUnread = cachedMessages.some(m => Number(m.student_id) === Number(a.id) && m.sender === 'student' && Number(m.is_read) === 0);
@@ -1959,24 +2344,22 @@
         const isActive = Number(activeChatStudentId) === Number(s.id) ? 'active' : '';
 
         return `
-          <div class="chat-user-card ${isActive}" onclick="openStudentChat(${s.id})">
+          <div class="chat-user-card ${isActive}" onclick="openStudentChat(${Number(s.id)})">
             <div class="u-name">
-              <span>${s.name}</span>
+              <span>${escHtml(s.name)}</span>
               ${hasUnread ? '<span class="unread-star-badge">● * NEW</span>' : ''}
             </div>
-            <div class="u-std">${s.standard} • ${medOf(s)}</div>
-            <div class="u-preview">${lastMsg ? (lastMsg.sender === 'admin' ? 'You: ' : '') + lastMsg.message : 'No messages yet...'}</div>
+            <div class="u-std">${escHtml(s.standard)} • ${escHtml(medOf(s))}</div>
+            <div class="u-preview">${lastMsg ? (lastMsg.sender === 'admin' ? 'You: ' : '') + escHtml(lastMsg.message) : 'No messages yet...'}</div>
           </div>
         `;
       }).join('');
 
-      if (activeChatStudentId) {
-        renderActiveChatMessages(false);
-      }
+      if (activeChatStudentId) renderActiveChatMessages(false);
     }
 
     function startNewChatWith(studentId) {
-      if(!studentId) return;
+      if (!studentId) return;
       openStudentChat(Number(studentId));
     }
 
@@ -2005,31 +2388,24 @@
     function renderActiveChatMessages(forceScroll = false) {
       const historyBox = document.getElementById('active-chat-history');
       const isAlreadyNearBottom = historyBox.scrollHeight - historyBox.clientHeight - historyBox.scrollTop < 80;
-
       const threadMsgs = cachedMessages.filter(m => Number(m.student_id) === activeChatStudentId).reverse();
 
       if (threadMsgs.length === 0) {
-        historyBox.innerHTML = `
-          <div style="text-align:center; color:var(--text-muted); margin:auto; font-size:0.85rem;">
-            No conversation yet with this student. Send the first message below!
-          </div>
-        `;
+        historyBox.innerHTML = `<div style="text-align:center; color:var(--text-muted); margin:auto; font-size:0.85rem;">No conversation yet with this student. Send the first message below!</div>`;
         return;
       }
 
       historyBox.innerHTML = threadMsgs.map(m => `
         <div class="chat-bubble ${m.sender === 'admin' ? 'admin' : 'student'}">
           <div style="font-size:0.7rem; color:var(--text-muted); margin-bottom:2px; font-weight:700;">
-            ${m.sender === 'admin' ? 'You (Admin)' : m.student_name}
+            ${m.sender === 'admin' ? 'You (Admin)' : escHtml(m.student_name)}
           </div>
-          <div>${m.message}</div>
-          <div class="b-time">${formatIndianTime(m.created_at)}</div>
+          <div>${escHtml(m.message)}</div>
+          <div class="b-time">${escHtml(formatIndianTime(m.created_at))}</div>
         </div>
       `).join('');
 
-      if (forceScroll || isAlreadyNearBottom) {
-        historyBox.scrollTop = historyBox.scrollHeight;
-      }
+      if (forceScroll || isAlreadyNearBottom) historyBox.scrollTop = historyBox.scrollHeight;
     }
 
     async function sendHubReply() {
@@ -2057,78 +2433,33 @@
       if (e.key === 'Enter') sendHubReply();
     });
 
-    // Resize + compress an image file on the device (keeps uploads light on mobile data)
-    function compressImageFile(file, maxDim = 900, quality = 0.82) {
-      const readRaw = () => new Promise((resolve) => {
-        const r = new FileReader();
-        r.onload = (e) => resolve(e.target.result);
-        r.readAsDataURL(file);
-      });
-      return new Promise(async (resolve) => {
-        try {
-          const raw = await readRaw();
-          const img = new Image();
-          img.onload = () => {
-            try {
-              const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
-              const w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
-              const canvas = document.createElement('canvas');
-              canvas.width = w; canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              const out = canvas.toDataURL('image/jpeg', quality);
-              resolve(out.length < raw.length ? out : raw);
-            } catch (err) { resolve(raw); }
-          };
-          img.onerror = () => resolve(raw);
-          img.src = raw;
-        } catch (e) { resolve(readRaw()); }
-      });
-    }
-
-    // TEACHERS MANAGEMENT
-    function previewTeacherImage(input) {
-      if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          document.getElementById('t-preview-img').src = e.target.result;
-          document.getElementById('t-preview-box').style.display = 'block';
-        }
-        reader.readAsDataURL(input.files[0]);
-      }
-    }
-
+    // ========================================================
+    // TEACHERS MANAGEMENT (WITH MANUAL PHOTO FRAMER & EDIT)
+    // ========================================================
     async function submitAddTeacher() {
       const name = document.getElementById('t-name').value.trim();
       const subject = document.getElementById('t-subject').value.trim();
       const experience = document.getElementById('t-exp').value.trim();
       const qualification = document.getElementById('t-qual').value.trim();
       const desc = document.getElementById('t-desc').value.trim();
-      const fileInput = document.getElementById('t-file');
 
-      let photo_data = '';
-
-      if (fileInput.files.length > 0) {
-        // phone photos are resized first so the upload stays fast & small
-        photo_data = await compressImageFile(fileInput.files[0], 900, 0.82);
-      }
-
-      if (!name || !subject || !experience || !photo_data) {
+      if (!name || !subject || !experience || !cropperState.t.src) {
         showToast('Please enter Name, Subject, Experience and upload a Photo', 'error');
         return;
       }
 
       const btn = document.getElementById('btn-add-teacher');
-      btn.innerText = 'SAVING FACULTY PROFILE...';
+      btn.innerText = 'FRAMING & SAVING PROFILE...';
       btn.disabled = true;
 
       try {
+        const photo_data = await exportFramedImage('t', 900, 600);
         const res = await fetch('/api/admin/teachers', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ name, subject, experience, qualification, photo_data, description: desc })
         });
         const data = await res.json();
-        
         btn.innerText = 'PUBLISH TEACHER PROFILE →';
         btn.disabled = false;
 
@@ -2140,15 +2471,89 @@
           document.getElementById('t-qual').value = '';
           document.getElementById('t-desc').value = '';
           document.getElementById('t-file').value = '';
-          document.getElementById('t-preview-box').style.display = 'none';
+          loadIntoCropper('t', '', 15);
           fetchAdminData();
         } else {
           showToast(data.error || 'Failed to add teacher profile', 'error');
         }
-      } catch(e) {
+      } catch (e) {
         btn.innerText = 'PUBLISH TEACHER PROFILE →';
         btn.disabled = false;
         showToast('Server error, please try again.', 'error');
+      }
+    }
+
+    function openEditTeacherModal(teacherId) {
+      const t = cachedTeachers.find(item => Number(item.id) === Number(teacherId));
+      if (!t) return;
+      document.getElementById('et-id').value = t.id;
+      document.getElementById('et-name').value = t.name || '';
+      document.getElementById('et-subject').value = t.subject || '';
+      document.getElementById('et-exp').value = t.experience || '';
+      document.getElementById('et-qual').value = t.qualification || '';
+      document.getElementById('et-desc').value = t.description || '';
+      document.getElementById('et-file').value = '';
+      loadIntoCropper('et', safeImageSrc(t.photo_data), 15);
+      document.getElementById('edit-teacher-modal').style.display = 'flex';
+    }
+
+    function closeEditTeacherModal() {
+      document.getElementById('edit-teacher-modal').style.display = 'none';
+    }
+
+    async function saveEditedTeacher() {
+      const id = Number(document.getElementById('et-id').value);
+      const name = document.getElementById('et-name').value.trim();
+      const subject = document.getElementById('et-subject').value.trim();
+      const experience = document.getElementById('et-exp').value.trim();
+      const qualification = document.getElementById('et-qual').value.trim();
+      const description = document.getElementById('et-desc').value.trim();
+
+      if (!name || !subject || !experience || !cropperState.et.src) {
+        showToast('Name, Subject, Experience and Photo are required', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-edit-teacher');
+      btn.disabled = true;
+      btn.innerText = 'SAVING ADJUSTMENTS...';
+
+      try {
+        const photo_data = await exportFramedImage('et', 900, 600);
+        const payload = { name, subject, experience, qualification, photo_data, description };
+
+        let res = await fetch(`/api/admin/teachers/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.status === 404 || res.status === 405) {
+          const postRes = await fetch('/api/admin/teachers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+          if (!postRes.ok) throw new Error('Could not save updated teacher');
+          await fetch(`/api/admin/teachers/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+          res = postRes;
+        }
+
+        btn.disabled = false;
+        btn.innerText = 'SAVE TEACHER & PHOTO ✓';
+
+        if (res.ok) {
+          showToast('Teacher profile & photo framing saved!');
+          closeEditTeacherModal();
+          lastPayload = '';
+          fetchAdminData();
+        } else {
+          showToast('Failed to update teacher', 'error');
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerText = 'SAVE TEACHER & PHOTO ✓';
+        showToast('Error updating teacher profile', 'error');
       }
     }
 
@@ -2163,18 +2568,19 @@
 
       container.innerHTML = cachedTeachers.map(t => `
         <div class="admin-photo-card">
-          <img src="${t.photo_data}" alt="${t.name}" loading="lazy" decoding="async" class="admin-photo-thumb" />
+          <img src="${escHtml(safeImageSrc(t.photo_data))}" alt="${escHtml(t.name)}" loading="lazy" decoding="async" class="admin-photo-thumb" />
           <div class="admin-photo-info">
-            <strong style="font-size:1rem; color:#fff; display:block; margin-bottom:2px;">${t.name}</strong>
-            <div style="font-size:0.75rem; color:var(--accent-orange); font-weight:700;">${t.subject}</div>
+            <strong style="font-size:1rem; color:#fff; display:block; margin-bottom:2px;">${escHtml(t.name)}</strong>
+            <div style="font-size:0.75rem; color:var(--accent-orange); font-weight:700;">${escHtml(t.subject)}</div>
             <div style="display:flex; gap:6px; margin:6px 0; flex-wrap:wrap;">
-              <span class="badge" style="background:rgba(255,255,255,0.06); font-size:0.7rem;">${t.experience}</span>
-              ${t.qualification ? `<span class="badge" style="background:rgba(46,213,115,0.15); color:var(--success); font-size:0.7rem;">${t.qualification}</span>` : ''}
+              <span class="badge" style="background:rgba(255,255,255,0.06); font-size:0.7rem;">${escHtml(t.experience)}</span>
+              ${t.qualification ? `<span class="badge" style="background:rgba(46,213,115,0.15); color:var(--success); font-size:0.7rem;">${escHtml(t.qualification)}</span>` : ''}
             </div>
-            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4; margin-bottom:10px;">${t.description || 'Dedicated faculty member.'}</p>
-            <button class="btn-action btn-delete" style="width:100%; justify-content:center; padding:6px;" onclick="promptDeleteTeacher(${t.id})">
-              Delete Profile
-            </button>
+            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4; margin-bottom:10px;">${escHtml(t.description || 'Dedicated faculty member.')}</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <button class="btn-action btn-edit" style="justify-content:center; padding:6px;" onclick="openEditTeacherModal(${Number(t.id)})">✏️ Adjust Photo</button>
+              <button class="btn-action btn-delete" style="justify-content:center; padding:6px;" onclick="promptDeleteTeacher(${Number(t.id)})">Delete</button>
+            </div>
           </div>
         </div>
       `).join('');
@@ -2183,23 +2589,20 @@
     function promptDeleteTeacher(id) {
       openConfirmModal('Delete Faculty Profile', 'Are you sure you want to remove this faculty profile from the website?', async () => {
         try {
-          const res = await fetch(`/api/admin/teachers/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
-          if (res.ok) {
-            showToast('Faculty profile removed successfully.');
-          } else {
-            let msg = '';
-            try { msg = (await res.json()).error || ''; } catch (e) {}
-            showToast(`Delete failed (${res.status}) ${msg}`.trim(), 'error');
-          }
+          const res = await fetch(`/api/admin/teachers/${Number(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+          if (res.ok) showToast('Faculty profile removed successfully.');
+          else showToast(`Delete failed (${res.status})`, 'error');
         } catch (e) {
-          showToast('Server error, delete nahi hua. Dobara try karo.', 'error');
+          showToast('Server error while deleting.', 'error');
         }
         lastPayload = '';
         fetchAdminData();
       });
     }
 
-    // SETTINGS MODAL
+    // ========================================================
+    // SETTINGS & ADD STUDENT
+    // ========================================================
     function openSettingsModal() {
       document.getElementById('setting-insta').value = cachedSettings.instagram_link || '';
       document.getElementById('setting-fb').value = cachedSettings.facebook_link || '';
@@ -2207,16 +2610,26 @@
       document.getElementById('setting-yt').value = cachedSettings.youtube_link || '';
       document.getElementById('settings-modal').style.display = 'flex';
     }
+    function closeSettingsModal() { document.getElementById('settings-modal').style.display = 'none'; }
 
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').style.display = 'none';
+    const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{6,20}$/;
+
+    function strictPhone10(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+      else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+      return /^\d{10}$/.test(digits) ? digits : '';
     }
 
     async function saveSiteSettings() {
       const insta = document.getElementById('setting-insta').value.trim();
       const fb = document.getElementById('setting-fb').value.trim();
-      const wa = document.getElementById('setting-wa').value.trim();
+      const rawWa = document.getElementById('setting-wa').value.trim();
+      const wa = rawWa ? strictPhone10(rawWa) : '';
       const yt = document.getElementById('setting-yt').value.trim();
+
+      if (rawWa && !wa) { showToast('WhatsApp number must be exactly 10 digits', 'error'); return; }
 
       try {
         const res = await fetch('/api/admin/settings', {
@@ -2225,39 +2638,76 @@
           body: JSON.stringify({ instagram_link: insta, facebook_link: fb, whatsapp_number: wa, youtube_link: yt })
         });
         const data = await res.json();
-        if(res.ok) {
+        if (res.ok) {
           showToast(data.message || 'Settings saved successfully!');
           closeSettingsModal();
           fetchAdminData();
-        } else {
-          showToast('Failed to save settings', 'error');
-        }
-      } catch(e) {
-        showToast('Network error, please try again.', 'error');
+        } else showToast('Failed to save settings', 'error');
+      } catch (e) { showToast('Network error, please try again.', 'error'); }
+    }
+
+    function openAddStudentModal() {
+      document.getElementById('add-stu-name').value = '';
+      document.getElementById('add-stu-email').value = '';
+      document.getElementById('add-stu-phone').value = '';
+      document.getElementById('add-stu-medium').value = currentMedium;
+      document.getElementById('add-student-modal').style.display = 'flex';
+    }
+    function closeAddStudentModal() { document.getElementById('add-student-modal').style.display = 'none'; }
+
+    async function submitAddStudent() {
+      const name = document.getElementById('add-stu-name').value.trim();
+      const email = document.getElementById('add-stu-email').value.trim();
+      const phone = strictPhone10(document.getElementById('add-stu-phone').value);
+      const medium = document.getElementById('add-stu-medium').value;
+      const standard = document.getElementById('add-stu-std').value;
+      const payment_plan = document.getElementById('add-stu-plan').value;
+      const password = document.getElementById('add-stu-pass').value.trim();
+
+      if (!name || name.length < 2) { showToast('Please enter student full name', 'error'); return; }
+      if (!EMAIL_REGEX.test(email)) { showToast('Please enter a valid email address', 'error'); return; }
+      if (!phone) { showToast('Mobile number must be exactly 10 digits', 'error'); return; }
+      if (!PASS_REGEX.test(password)) { showToast('Password must be 6-20 chars with letters & numbers', 'error'); return; }
+
+      const btn = document.getElementById('btn-add-student');
+      btn.disabled = true;
+      btn.innerText = 'CREATING ACCOUNT...';
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, standard, medium, phone, payment_plan })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.innerText = 'CREATE STUDENT ACCOUNT ✓';
+        if (res.ok) {
+          showToast('Student account created!');
+          closeAddStudentModal();
+          fetchAdminData();
+        } else showToast(data.error || 'Failed to add student', 'error');
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerText = 'CREATE STUDENT ACCOUNT ✓';
+        showToast('Network error', 'error');
       }
     }
 
+    // ========================================================
     // STUDENT PROMOTION
+    // ========================================================
     function openPromoteModal(studentId) {
       const s = cachedStudents.find(item => Number(item.id) === Number(studentId));
       if (!s) return;
-
       document.getElementById('promote-student-id').value = s.id;
       document.getElementById('promote-student-name').value = s.name;
       document.getElementById('promote-curr-std').value = s.standard;
-      
       const currIdx = ALL_STANDARDS.indexOf(s.standard);
       const nextStdSelect = document.getElementById('promote-next-std');
-      if (currIdx !== -1 && currIdx < ALL_STANDARDS.length - 1) {
-        nextStdSelect.value = ALL_STANDARDS[currIdx + 1];
-      }
-
+      if (currIdx !== -1 && currIdx < ALL_STANDARDS.length - 1) nextStdSelect.value = ALL_STANDARDS[currIdx + 1];
       document.getElementById('promote-modal').style.display = 'flex';
     }
-
-    function closePromoteModal() {
-      document.getElementById('promote-modal').style.display = 'none';
-    }
+    function closePromoteModal() { document.getElementById('promote-modal').style.display = 'none'; }
 
     async function submitStudentPromotion() {
       const sid = Number(document.getElementById('promote-student-id').value);
@@ -2271,68 +2721,43 @@
           body: JSON.stringify({ to_standard: nextStd, academic_year: sessionYear })
         });
         const data = await res.json();
-        if(res.ok) {
+        if (res.ok) {
           showToast(data.message || 'Student promoted successfully!');
           closePromoteModal();
           fetchAdminData();
-        } else {
-          showToast(data.error || 'Promotion error', 'error');
-        }
-      } catch(e) {
-        showToast('Network error, please try again.', 'error');
-      }
+        } else showToast(data.error || 'Promotion error', 'error');
+      } catch (e) { showToast('Network error, please try again.', 'error'); }
     }
 
-    // GALLERY
-    function previewGalleryImage(input) {
-      if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          document.getElementById('gal-preview-img').src = e.target.result;
-          document.getElementById('gal-preview-box').style.display = 'block';
-        }
-        reader.readAsDataURL(input.files[0]);
-      }
-    }
-
+    // ========================================================
+    // GALLERY (WITH MANUAL IMAGE FRAMER & EDIT)
+    // ========================================================
     async function uploadGalleryPhoto() {
       const title = document.getElementById('gal-title').value.trim();
       const date = document.getElementById('gal-date').value;
       const desc = document.getElementById('gal-desc').value.trim();
-      const fileInput = document.getElementById('gal-file');
-      const urlInput = document.getElementById('gal-url').value.trim();
+      const urlInput = safeImageSrc(document.getElementById('gal-url').value.trim());
 
-      let image_data = '';
+      if (!cropperState.gal.src && urlInput) cropperState.gal.src = urlInput;
 
-      if (fileInput.files.length > 0) {
-        const file = fileInput.files[0];
-        image_data = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (e) => resolve(e.target.result);
-          reader.readAsDataURL(file);
-        });
-      } else if (urlInput) {
-        image_data = urlInput;
-      }
-
-      if (!title || !image_data || !date) {
+      if (!title || !cropperState.gal.src || !date) {
         showToast('Please provide Title, Image (File or URL), and Date', 'error');
         return;
       }
 
       const btn = document.getElementById('btn-upload-gal');
-      btn.innerText = 'UPLOADING PHOTO...';
+      btn.innerText = 'FRAMING & UPLOADING...';
       btn.disabled = true;
 
       try {
+        const image_data = await exportFramedImage('gal', 960, 640);
         const res = await fetch('/api/admin/gallery', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ title, image_data, description: desc, date })
         });
         const data = await res.json();
-        
-        btn.innerText = 'PUBLISH TO WEBSITE GALLERY →';
+        btn.innerText = 'PUBLISH TO GALLERY →';
         btn.disabled = false;
 
         if (res.ok) {
@@ -2341,15 +2766,77 @@
           document.getElementById('gal-desc').value = '';
           document.getElementById('gal-url').value = '';
           document.getElementById('gal-file').value = '';
-          document.getElementById('gal-preview-box').style.display = 'none';
+          loadIntoCropper('gal', '', 35);
           fetchAdminData();
-        } else {
-          showToast(data.error || 'Failed to upload photo', 'error');
-        }
-      } catch(e) {
-        btn.innerText = 'PUBLISH TO WEBSITE GALLERY →';
+        } else showToast(data.error || 'Failed to upload photo', 'error');
+      } catch (e) {
+        btn.innerText = 'PUBLISH TO GALLERY →';
         btn.disabled = false;
         showToast('Server connection error', 'error');
+      }
+    }
+
+    function openEditGalleryModal(galId) {
+      const g = cachedGallery.find(item => Number(item.id) === Number(galId));
+      if (!g) return;
+      document.getElementById('eg-id').value = g.id;
+      document.getElementById('eg-title').value = g.title || '';
+      document.getElementById('eg-date').value = g.date || '';
+      document.getElementById('eg-desc').value = g.description || '';
+      document.getElementById('eg-file').value = '';
+      loadIntoCropper('eg', safeImageSrc(g.image_data), 35);
+      document.getElementById('edit-gallery-modal').style.display = 'flex';
+    }
+    function closeEditGalleryModal() { document.getElementById('edit-gallery-modal').style.display = 'none'; }
+
+    async function saveEditedGallery() {
+      const id = Number(document.getElementById('eg-id').value);
+      const title = document.getElementById('eg-title').value.trim();
+      const date = document.getElementById('eg-date').value;
+      const description = document.getElementById('eg-desc').value.trim();
+
+      if (!title || !date || !cropperState.eg.src) {
+        showToast('Title, Date and Photo are required', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-edit-gallery');
+      btn.disabled = true;
+      btn.innerText = 'SAVING PHOTO...';
+
+      try {
+        const image_data = await exportFramedImage('eg', 960, 640);
+        const payload = { title, date, description, image_data };
+
+        let res = await fetch(`/api/admin/gallery/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.status === 404 || res.status === 405) {
+          const postRes = await fetch('/api/admin/gallery', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+          if (!postRes.ok) throw new Error('Could not save gallery item');
+          await fetch(`/api/admin/gallery/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+          res = postRes;
+        }
+
+        btn.disabled = false;
+        btn.innerText = 'SAVE GALLERY PHOTO ✓';
+        if (res.ok) {
+          showToast('Gallery photo framing updated!');
+          closeEditGalleryModal();
+          lastPayload = '';
+          fetchAdminData();
+        } else showToast('Failed to update gallery photo', 'error');
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerText = 'SAVE GALLERY PHOTO ✓';
+        showToast('Error updating gallery photo', 'error');
       }
     }
 
@@ -2364,16 +2851,17 @@
 
       container.innerHTML = cachedGallery.map(g => `
         <div class="admin-photo-card">
-          <img src="${g.image_data}" alt="${g.title}" loading="lazy" decoding="async" class="admin-photo-thumb" />
+          <img src="${escHtml(safeImageSrc(g.image_data))}" alt="${escHtml(g.title)}" loading="lazy" decoding="async" class="admin-photo-thumb" />
           <div class="admin-photo-info">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px;">
-              <strong style="font-size:0.92rem; color:#fff;">${g.title}</strong>
-              <span style="font-size:0.7rem; color:var(--accent-orange); font-weight:700;">${g.date}</span>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px; gap:8px;">
+              <strong style="font-size:0.92rem; color:#fff;">${escHtml(g.title)}</strong>
+              <span style="font-size:0.7rem; color:var(--accent-orange); font-weight:700; white-space:nowrap;">${escHtml(g.date)}</span>
             </div>
-            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4; margin-bottom:10px;">${g.description || 'No description'}</p>
-            <button class="btn-action btn-delete" style="width:100%; justify-content:center; padding:6px;" onclick="promptDeleteGalleryPhoto(${g.id})">
-              Delete Photo
-            </button>
+            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4; margin-bottom:10px;">${escHtml(g.description || 'No description')}</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <button class="btn-action btn-edit" style="justify-content:center; padding:6px;" onclick="openEditGalleryModal(${Number(g.id)})">✏️ Adjust Photo</button>
+              <button class="btn-action btn-delete" style="justify-content:center; padding:6px;" onclick="promptDeleteGalleryPhoto(${Number(g.id)})">Delete</button>
+            </div>
           </div>
         </div>
       `).join('');
@@ -2381,24 +2869,22 @@
 
     function promptDeleteGalleryPhoto(id) {
       openConfirmModal('Delete Gallery Photo', 'Are you sure you want to delete this photo from the gallery?', async () => {
-        await fetch(`/api/admin/gallery/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+        await fetch(`/api/admin/gallery/${Number(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
         showToast('Photo removed from gallery successfully.');
         fetchAdminData();
       });
     }
 
+    // ========================================================
     // BULK MARKS
+    // ========================================================
     async function loadStudentsForBulkMarks() {
       const std = document.getElementById('bulk-marks-std').value;
       const sheetContainer = document.getElementById('bulk-marks-sheet-container');
       const placeholder = document.getElementById('bulk-marks-placeholder');
       const tbody = document.getElementById('bulk-marks-tbody');
 
-      if (!std) {
-        sheetContainer.style.display = 'none';
-        placeholder.style.display = 'block';
-        return;
-      }
+      if (!std) { sheetContainer.style.display = 'none'; placeholder.style.display = 'block'; return; }
 
       try {
         const res = await fetch(`/api/admin/marks/students/${encodeURIComponent(std)}?medium=${encodeURIComponent(currentMedium)}`, {
@@ -2415,21 +2901,15 @@
 
         placeholder.style.display = 'none';
         sheetContainer.style.display = 'block';
-
         tbody.innerHTML = currentBulkMarksStudents.map((s) => `
           <tr>
-            <td><strong>#${s.id}</strong></td>
-            <td><strong>${s.name}</strong></td>
-            <td><span style="color:var(--accent-orange); font-weight:700;">${s.standard}</span></td>
-            <td>
-              <input type="number" id="bulk-score-${s.id}" placeholder="0" min="0" max="100" style="padding:0.4rem 0.6rem; width:90px; text-align:center; font-weight:800; color:var(--accent-orange);" />
-            </td>
+            <td><strong>#${Number(s.id)}</strong></td>
+            <td><strong>${escHtml(s.name)}</strong></td>
+            <td><span style="color:var(--accent-orange); font-weight:700;">${escHtml(s.standard)}</span></td>
+            <td><input type="number" id="bulk-score-${Number(s.id)}" placeholder="0" min="0" max="500" style="padding:0.4rem 0.6rem; width:90px; text-align:center; font-weight:800; color:var(--accent-orange);" /></td>
           </tr>
         `).join('');
-
-      } catch(e) {
-        console.error('Failed to load students for marks:', e);
-      }
+      } catch (e) { console.error('Failed to load students for marks:', e); }
     }
 
     async function submitBulkMarks() {
@@ -2438,22 +2918,12 @@
       const subject = document.getElementById('bulk-marks-subject').value.trim();
       const total_marks = Number(document.getElementById('bulk-marks-total').value) || 50;
 
-      if (!standard || !test_name || !subject) {
-        showToast('Please enter Test Name and Subject', 'error');
-        return;
-      }
-
-      if (currentBulkMarksStudents.length === 0) {
-        showToast('No students found to submit marks for', 'error');
-        return;
-      }
+      if (!standard || !test_name || !subject) { showToast('Please enter Test Name and Subject', 'error'); return; }
+      if (currentBulkMarksStudents.length === 0) { showToast('No students found to submit marks for', 'error'); return; }
 
       const scores = currentBulkMarksStudents.map(s => {
-        const input = document.getElementById(`bulk-score-${s.id}`);
-        return {
-          student_id: s.id,
-          score: input ? Number(input.value) || 0 : 0
-        };
+        const input = document.getElementById(`bulk-score-${Number(s.id)}`);
+        return { student_id: s.id, score: input ? Math.max(0, Math.min(total_marks, Number(input.value) || 0)) : 0 };
       });
 
       try {
@@ -2463,50 +2933,40 @@
           body: JSON.stringify({ standard, test_name, subject, total_marks, scores })
         });
         const data = await res.json();
-
         if (res.ok) {
           showToast(data.message || 'Marks uploaded successfully!');
           document.getElementById('bulk-marks-test-name').value = '';
           document.getElementById('bulk-marks-subject').value = '';
           loadStudentsForBulkMarks();
           fetchAdminData();
-        } else {
-          showToast(data.error || 'Failed to submit marks', 'error');
-        }
-      } catch(e) {
-        showToast('Network error, please try again', 'error');
-      }
+        } else showToast(data.error || 'Failed to submit marks', 'error');
+      } catch (e) { showToast('Network error, please try again', 'error'); }
     }
 
+    // ========================================================
     // WHATSAPP ALERTS
+    // ========================================================
     function openWhatsAppModal(studentId) {
       const s = cachedStudents.find(item => Number(item.id) === Number(studentId));
-      if(!s) return;
-
+      if (!s) return;
       const cleanPhone = (s.phone || '').replace(/\D/g, '').slice(-10);
-      if(!cleanPhone || cleanPhone.length !== 10) {
+      if (!cleanPhone || cleanPhone.length !== 10) {
         showToast('Valid 10-digit phone number not found for this student', 'error');
         return;
       }
-
       document.getElementById('wa-phone').value = cleanPhone;
       document.getElementById('wa-student-name').value = s.name;
       document.getElementById('wa-modal-subtitle').innerText = `To: ${s.name} (${s.standard}) • ${cleanPhone}`;
       document.getElementById('wa-template-select').value = 'fee';
-      
       updateWhatsAppMessagePreview();
       document.getElementById('whatsapp-modal').style.display = 'flex';
     }
-
-    function closeWhatsAppModal() {
-      document.getElementById('whatsapp-modal').style.display = 'none';
-    }
+    function closeWhatsAppModal() { document.getElementById('whatsapp-modal').style.display = 'none'; }
 
     function updateWhatsAppMessagePreview() {
       const type = document.getElementById('wa-template-select').value;
       const sName = document.getElementById('wa-student-name').value;
       const previewBox = document.getElementById('wa-msg-preview');
-
       if (type === 'fee') {
         previewBox.value = `Hello Parent/Student,\nThis is a friendly reminder from Shape & Shine Coaching Class, Udhana regarding the tuition fee installment for ${sName}. Kindly clear the due payment at your earliest.\nThank you!\nContact: 098245 28709`;
       } else if (type === 'absent') {
@@ -2522,19 +2982,20 @@
     function sendWhatsAppNow() {
       const phone = document.getElementById('wa-phone').value;
       const msg = encodeURIComponent(document.getElementById('wa-msg-preview').value.trim());
-      const url = `https://wa.me/91${phone}?text=${msg}`;
-      window.open(url, '_blank');
+      window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank', 'noopener,noreferrer');
       closeWhatsAppModal();
       showToast('Opening WhatsApp...');
     }
 
-    // STRICT FEE RECEIPT SYSTEM
+    // ========================================================
+    // STRICT FEE RECEIPT SYSTEM (ZERO OVER-PAY / ZERO AUTO-INCREASE)
+    // ========================================================
     function openReceiptModal(studentId) {
       const s = cachedStudents.find(item => Number(item.id) === Number(studentId));
       if (!s) return;
 
-      const total = Math.max(0, Number(s.total_fees || 15000));
-      const paid = Math.min(total, Math.max(0, Number(s.paid_amount || 0)));
+      const total = exactFee(s.total_fees, 15000);
+      const paid = Math.min(total, exactFee(s.paid_amount, 0));
       const balance = Math.max(0, total - paid);
 
       if (balance <= 0) {
@@ -2543,6 +3004,7 @@
       }
 
       document.getElementById('rec-student-id').value = s.id;
+      document.getElementById('rec-max-balance').value = balance;
       document.getElementById('rec-student-name').value = `${s.name} (${s.standard})`;
       
       document.getElementById('rec-balance-info').innerHTML = `
@@ -2562,7 +3024,7 @@
       document.getElementById('rec-payment-type').value = isMonthly ? 'Monthly Installment' : 'One-Time Full Payment';
       toggleReceiptMonthField(document.getElementById('rec-payment-type').value);
       
-      const defaultAmount = isMonthly ? Math.min(balance, Number(s.monthly_fee) || 1500) : balance;
+      const defaultAmount = isMonthly ? Math.min(balance, exactFee(s.monthly_fee, 1500)) : balance;
       const recAmtInput = document.getElementById('rec-amount');
       recAmtInput.value = defaultAmount;
       recAmtInput.max = balance;
@@ -2570,7 +3032,6 @@
       const btn = document.getElementById('btn-create-receipt');
       btn.disabled = false;
       btn.innerText = 'CREATE & PRINT RECEIPT 🖨️';
-
       document.getElementById('receipt-modal').style.display = 'flex';
     }
 
@@ -2586,12 +3047,13 @@
       }
     }
 
-    function closeReceiptModal() {
-      document.getElementById('receipt-modal').style.display = 'none';
-    }
+    function closeReceiptModal() { document.getElementById('receipt-modal').style.display = 'none'; }
 
+    let receiptSubmitting = false;
     async function submitGenerateReceipt() {
+      if (receiptSubmitting) return;
       const studentId = Number(document.getElementById('rec-student-id').value);
+      const maxBalance = Number(document.getElementById('rec-max-balance').value);
       const amount = Number(document.getElementById('rec-amount').value);
       const mode = document.getElementById('rec-mode').value;
       const paymentType = document.getElementById('rec-payment-type').value;
@@ -2601,7 +3063,13 @@
         showToast('Please enter a valid payment amount greater than ₹0', 'error');
         return;
       }
+      if (amount > maxBalance) {
+        showToast(`Amount cannot exceed remaining balance ₹${maxBalance.toLocaleString()}`, 'error');
+        document.getElementById('rec-amount').value = maxBalance;
+        return;
+      }
 
+      receiptSubmitting = true;
       const btn = document.getElementById('btn-create-receipt');
       btn.disabled = true;
       btn.innerText = 'GENERATING RECEIPT...';
@@ -2610,18 +3078,18 @@
         const res = await fetch('/api/admin/generate-receipt', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ 
-            student_id: studentId, 
-            amount_paid: amount, 
+          body: JSON.stringify({
+            student_id: studentId,
+            amount_paid: amount,
             payment_mode: mode,
             payment_type: paymentType,
             payment_for_month: forMonth
           })
         });
         const data = await res.json();
-        
         btn.disabled = false;
         btn.innerText = 'CREATE & PRINT RECEIPT 🖨️';
+        receiptSubmitting = false;
 
         if (res.ok) {
           showToast(data.message || 'Receipt generated successfully!');
@@ -2631,9 +3099,10 @@
         } else {
           showToast(data.error || 'Receipt generation error', 'error');
         }
-      } catch(e) {
+      } catch (e) {
         btn.disabled = false;
         btn.innerText = 'CREATE & PRINT RECEIPT 🖨️';
+        receiptSubmitting = false;
         showToast('Network error, please try again.', 'error');
       }
     }
@@ -2650,19 +3119,19 @@
             </div>
             <div style="text-align:right;">
               <h2 style="font-size:1.05rem; margin:0; text-transform:uppercase; color:#000; font-weight:800;">OFFICIAL FEE RECEIPT</h2>
-              <p style="font-weight:800; margin:3px 0; font-size:0.95rem; color:#e8590c;">${rec.receipt_no}</p>
-              <p style="margin:2px 0; font-size:0.78rem; color:#555;">Date: ${rec.date}</p>
+              <p style="font-weight:800; margin:3px 0; font-size:0.95rem; color:#e8590c;">${escHtml(rec.receipt_no)}</p>
+              <p style="margin:2px 0; font-size:0.78rem; color:#555;">Date: ${escHtml(rec.date)}</p>
             </div>
           </div>
 
           <table style="width:100%; border-collapse:collapse; margin-bottom:1.2rem; font-size:0.85rem;">
             <tr>
-              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0; width:50%;"><strong>Student Name:</strong> ${rec.student_name}</td>
-              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0; width:50%;"><strong>Standard:</strong> ${rec.standard}</td>
+              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0; width:50%;"><strong>Student Name:</strong> ${escHtml(rec.student_name)}</td>
+              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0; width:50%;"><strong>Standard:</strong> ${escHtml(rec.standard)}</td>
             </tr>
             <tr>
-              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0;"><strong>Payment Category:</strong> ${rec.payment_type}${rec.payment_for_month ? ' (' + rec.payment_for_month + ')' : ''}</td>
-              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0;"><strong>Payment Mode:</strong> ${rec.payment_mode}</td>
+              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0;"><strong>Payment Category:</strong> ${escHtml(rec.payment_type)}${rec.payment_for_month ? ' (' + escHtml(rec.payment_for_month) + ')' : ''}</td>
+              <td style="padding:6px 0; border-bottom:1px solid #e0e0e0;"><strong>Payment Mode:</strong> ${escHtml(rec.payment_mode)}</td>
             </tr>
           </table>
 
@@ -2704,10 +3173,12 @@
       container.style.display = 'block';
       window.print();
       window.onafterprint = () => { container.style.display = 'none'; };
-      setTimeout(() => { container.style.display = 'none'; }, 2000);
+      setTimeout(() => { container.style.display = 'none'; }, 10000);
     }
 
+    // ========================================================
     // ATTENDANCE
+    // ========================================================
     let currentAttendanceStudents = [];
 
     async function loadAttendanceList() {
@@ -2724,41 +3195,37 @@
 
         const tbody = document.getElementById('attendance-tbody');
         if (currentAttendanceStudents.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No students enrolled in ${std}.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No students enrolled in ${escHtml(std)}.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = currentAttendanceStudents.map((s) => `
           <tr>
-            <td><strong>#${s.id}</strong></td>
-            <td><strong>${s.name}</strong></td>
-            <td><span style="color:var(--accent-orange); font-weight:700;">${s.standard}</span></td>
-            <td><a href="tel:${s.phone}" style="color:var(--text-muted); text-decoration:none;">${s.phone || '-'}</a></td>
+            <td><strong>#${Number(s.id)}</strong></td>
+            <td><strong>${escHtml(s.name)}</strong></td>
+            <td><span style="color:var(--accent-orange); font-weight:700;">${escHtml(s.standard)}</span></td>
+            <td><a href="tel:${escHtml(s.phone)}" style="color:var(--text-muted); text-decoration:none;">${escHtml(s.phone || '-')}</a></td>
             <td>
-              <button class="att-toggle-btn ${s.status === 'Present' ? 'att-present' : 'att-absent'}" id="att-btn-${s.id}" onclick="toggleStudentAttendance(${s.id})">
+              <button class="att-toggle-btn ${s.status === 'Present' ? 'att-present' : 'att-absent'}" id="att-btn-${Number(s.id)}" onclick="toggleStudentAttendance(${Number(s.id)})">
                 ${s.status === 'Present' ? '✓ PRESENT' : '✖ ABSENT'}
               </button>
             </td>
             <td>
-              <button class="btn-action btn-wa" onclick="sendQuickAbsentAlert('${s.phone}', '${s.name}', '${date}')">
+              <button class="btn-action btn-wa" onclick="sendQuickAbsentAlertById(${Number(s.id)})">
                 📲 Send Absent Alert
               </button>
             </td>
           </tr>
         `).join('');
-
-      } catch(e) {
-        console.error('Failed to load attendance:', e);
-      }
+      } catch (e) { console.error('Failed to load attendance:', e); }
     }
 
     function toggleStudentAttendance(studentId) {
-      const s = currentAttendanceStudents.find(item => item.id === studentId);
-      if(!s) return;
-
+      const s = currentAttendanceStudents.find(item => Number(item.id) === Number(studentId));
+      if (!s) return;
       s.status = s.status === 'Present' ? 'Absent' : 'Present';
-      const btn = document.getElementById(`att-btn-${studentId}`);
-      if(s.status === 'Present') {
+      const btn = document.getElementById(`att-btn-${Number(studentId)}`);
+      if (s.status === 'Present') {
         btn.className = 'att-toggle-btn att-present';
         btn.innerText = '✓ PRESENT';
       } else {
@@ -2770,8 +3237,8 @@
     function markAllAttendance(status) {
       currentAttendanceStudents.forEach(s => {
         s.status = status;
-        const btn = document.getElementById(`att-btn-${s.id}`);
-        if(btn) {
+        const btn = document.getElementById(`att-btn-${Number(s.id)}`);
+        if (btn) {
           btn.className = `att-toggle-btn ${status === 'Present' ? 'att-present' : 'att-absent'}`;
           btn.innerText = status === 'Present' ? '✓ PRESENT' : '✖ ABSENT';
         }
@@ -2791,45 +3258,44 @@
           body: JSON.stringify({ standard: std, date, records })
         });
         const data = await res.json();
-        if(res.ok) {
-          showToast(data.message || 'Attendance saved successfully!');
-        } else {
-          showToast('Failed to save attendance', 'error');
-        }
-      } catch(e) {
-        showToast('Network error, please try again', 'error');
-      }
+        if (res.ok) showToast(data.message || 'Attendance saved successfully!');
+        else showToast('Failed to save attendance', 'error');
+      } catch (e) { showToast('Network error, please try again', 'error'); }
     }
 
-    function sendQuickAbsentAlert(phone, name, date) {
-      if(!phone || phone.length < 10) {
+    function sendQuickAbsentAlertById(studentId) {
+      const s = currentAttendanceStudents.find(item => Number(item.id) === Number(studentId));
+      const date = document.getElementById('att-select-date').value;
+      if (!s || !s.phone || s.phone.replace(/\D/g, '').length < 10) {
         showToast('Invalid phone number for student', 'error');
         return;
       }
-      const cleanPhone = phone.replace(/\D/g, '').slice(-10);
-      const text = encodeURIComponent(`Dear Parent,\nThis is an attendance alert from Shape & Shine Coaching Class. Your child ${name} was marked ABSENT today (${date}) in regular lectures. Please contact us for details: 098245 28709`);
-      window.open(`https://wa.me/91${cleanPhone}?text=${text}`, '_blank');
+      const cleanPhone = s.phone.replace(/\D/g, '').slice(-10);
+      const text = encodeURIComponent(`Dear Parent,\nThis is an attendance alert from Shape & Shine Coaching Class. Your child ${s.name} was marked ABSENT today (${date}) in regular lectures. Please contact us for details: 098245 28709`);
+      window.open(`https://wa.me/91${cleanPhone}?text=${text}`, '_blank', 'noopener,noreferrer');
     }
 
-    // BATCH TIMINGS & FEES
+    // ========================================================
+    // BATCH TIMINGS & CLASS FEES (FIXED AUTO-INCREASE BUG)
+    // ========================================================
     function renderBatchTimings() {
       const container = document.getElementById('batch-timings-grid');
       container.innerHTML = ALL_STANDARDS.map(std => {
-        const tObj = cachedBatchTimings.find(t => t.standard === std && (t.medium || 'English') === currentMedium);
+        const tObj = cachedBatchTimings.find(t => t.standard === std && (!t.medium || t.medium === currentMedium));
         const morning = tObj ? tObj.morning_batch : '07:00 AM - 09:30 AM';
         const evening = tObj ? tObj.evening_batch : '04:00 PM - 07:00 PM';
 
         return `
           <div class="setting-card">
             <div>
-              <div style="font-weight:800; font-size:0.95rem; color:#fff;">${std} <span class="medium-tag">${currentMedium}</span></div>
+              <div style="font-weight:800; font-size:0.95rem; color:#fff;">${escHtml(std)} <span class="medium-tag">${escHtml(currentMedium)}</span></div>
               <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
-                ☀️ Morning: <span style="color:var(--accent-orange); font-weight:700;">${morning}</span><br/>
-                🌙 Evening: <span style="color:#2ed573; font-weight:700;">${evening}</span>
+                ☀️ Morning: <span style="color:var(--accent-orange); font-weight:700;">${escHtml(morning)}</span><br/>
+                🌙 Evening: <span style="color:#2ed573; font-weight:700;">${escHtml(evening)}</span>
               </div>
             </div>
             <div>
-              <button class="btn-action" onclick="openTimingModal('${std}', '${morning}', '${evening}')">Edit Timings</button>
+              <button class="btn-action" data-std="${escHtml(std)}" data-m="${escHtml(morning)}" data-e="${escHtml(evening)}" onclick="openTimingModalFromBtn(this)">Edit Timings</button>
             </div>
           </div>
         `;
@@ -2837,6 +3303,10 @@
     }
 
     let timingModalMedium = 'English';
+    function openTimingModalFromBtn(btn) {
+      openTimingModal(btn.dataset.std, btn.dataset.m, btn.dataset.e);
+    }
+
     function openTimingModal(std, morning, evening) {
       timingModalMedium = currentMedium;
       document.getElementById('timing-std').value = std;
@@ -2845,10 +3315,7 @@
       document.getElementById('timing-evening').value = evening;
       document.getElementById('timing-modal').style.display = 'flex';
     }
-
-    function closeTimingModal() {
-      document.getElementById('timing-modal').style.display = 'none';
-    }
+    function closeTimingModal() { document.getElementById('timing-modal').style.display = 'none'; }
 
     async function saveBatchTiming() {
       const std = document.getElementById('timing-std').value;
@@ -2862,34 +3329,32 @@
           body: JSON.stringify({ standard: std, medium: timingModalMedium, morning_batch: morning, evening_batch: evening })
         });
         const data = await res.json();
-        if(res.ok) {
+        if (res.ok) {
           showToast(data.message || `Timings updated for ${std}!`);
           closeTimingModal();
           fetchAdminData();
         }
-      } catch(e) {
-        showToast('Error updating batch timing', 'error');
-      }
+      } catch (e) { showToast('Error updating batch timing', 'error'); }
     }
 
     function renderFeesManager() {
       const container = document.getElementById('standard-fees-grid');
       container.innerHTML = ALL_STANDARDS.map(std => {
-        const feeObj = cachedStandardFees.find(f => f.standard === std && (f.medium || 'English') === currentMedium);
-        const currentFee = feeObj ? Number(feeObj.fee_amount) : 15000;
-        const monthlyFee = feeObj ? Number(feeObj.default_monthly_fee || 1500) : 1500;
+        const feeObj = cachedStandardFees.find(f => f.standard === std && (!f.medium || f.medium === currentMedium));
+        const currentFee = feeObj ? exactFee(feeObj.fee_amount, 15000) : 15000;
+        const monthlyFee = feeObj ? exactFee(feeObj.default_monthly_fee, 1500) : 1500;
         const studentCount = studentsInMedium().filter(s => s.standard === std).length;
 
         return `
           <div class="setting-card">
             <div>
-              <div style="font-weight:800; font-size:0.95rem;">${std} <span class="medium-tag">${currentMedium}</span></div>
+              <div style="font-weight:800; font-size:0.95rem;">${escHtml(std)} <span class="medium-tag">${escHtml(currentMedium)}</span></div>
               <div style="font-size:0.75rem; color:var(--text-muted);">${studentCount} Students Enrolled</div>
               <div style="color:var(--accent-orange); font-weight:800; font-size:1.1rem; margin-top:4px;">₹${currentFee.toLocaleString()} / year</div>
               <div style="font-size:0.75rem; color:#2ed573; font-weight:700;">₹${monthlyFee.toLocaleString()} / month</div>
             </div>
             <div>
-              <button class="btn-action" style="padding:8px 14px;" onclick="openClassFeeModal('${std}', ${currentFee}, ${monthlyFee})">Change Fee</button>
+              <button class="btn-action" style="padding:8px 14px;" data-std="${escHtml(std)}" data-fee="${currentFee}" data-monthly="${monthlyFee}" onclick="openClassFeeModal(this.dataset.std, Number(this.dataset.fee), Number(this.dataset.monthly))">Change Fee</button>
             </div>
           </div>
         `;
@@ -2903,22 +3368,22 @@
       document.getElementById('modal-fee-std-display').value = `${std} (${currentMedium} Medium)`;
       document.getElementById('modal-fee-amount').value = currentFee;
       document.getElementById('modal-fee-monthly').value = monthlyFee;
-      document.getElementById('modal-fee-apply-existing').checked = true;
+      // FIX: Never check this by default so existing students' fees don't silently increase!
+      document.getElementById('modal-fee-apply-existing').checked = false;
       document.getElementById('class-fee-modal').style.display = 'flex';
     }
-
-    function closeClassFeeModal() {
-      document.getElementById('class-fee-modal').style.display = 'none';
-    }
+    function closeClassFeeModal() { document.getElementById('class-fee-modal').style.display = 'none'; }
 
     async function saveClassFee() {
       const std = document.getElementById('modal-fee-std').value;
-      const feeAmount = Number(document.getElementById('modal-fee-amount').value);
-      const monthlyAmount = Number(document.getElementById('modal-fee-monthly').value);
+      const rawFee = document.getElementById('modal-fee-amount').value;
+      const rawMonthly = document.getElementById('modal-fee-monthly').value;
+      const feeAmount = rawFee === '' ? NaN : Math.max(0, Number(rawFee));
+      const monthlyAmount = rawMonthly === '' ? 0 : Math.max(0, Number(rawMonthly));
       const applyExisting = document.getElementById('modal-fee-apply-existing').checked;
 
-      if (!feeAmount || feeAmount <= 0) {
-        showToast('Please enter a valid course fee', 'error');
+      if (isNaN(feeAmount) || feeAmount < 0) {
+        showToast('Please enter a valid course fee (0 or more)', 'error');
         return;
       }
 
@@ -2934,12 +3399,12 @@
           closeClassFeeModal();
           fetchAdminData();
         }
-      } catch(e) {
-        showToast('Network error, please try again', 'error');
-      }
+      } catch (e) { showToast('Network error, please try again', 'error'); }
     }
 
-    // STUDENT DIRECTORY
+    // ========================================================
+    // STUDENT DIRECTORY (SAFE ACTIONS + EXACT FEE MATH)
+    // ========================================================
     function renderStandardChips() {
       const container = document.getElementById('std-filter-bar');
       const mediumStudents = studentsInMedium();
@@ -2955,8 +3420,8 @@
         const count = mediumStudents.filter(s => s.standard && s.standard.toLowerCase().trim() === std.toLowerCase().trim()).length;
         const isActive = selectedStandardFilter === std ? 'active' : '';
         html += `
-          <div class="std-chip ${isActive}" onclick="selectStandardFilter('${std}')">
-            ${std} <span class="std-count-badge">${count}</span>
+          <div class="std-chip ${isActive}" data-std="${escHtml(std)}" onclick="selectStandardFilter(this.dataset.std)">
+            ${escHtml(std)} <span class="std-count-badge">${count}</span>
           </div>
         `;
       });
@@ -2980,7 +3445,7 @@
       }
 
       if (searchQuery) {
-        filtered = filtered.filter(s => 
+        filtered = filtered.filter(s =>
           (s.name && s.name.toLowerCase().includes(searchQuery)) ||
           (s.email && s.email.toLowerCase().includes(searchQuery)) ||
           (s.phone && s.phone.includes(searchQuery))
@@ -2989,33 +3454,34 @@
 
       const tbody = document.getElementById('students-tbody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:2rem;">No students found in ${currentMedium} Medium for this selection.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:2rem;">No students found in ${escHtml(currentMedium)} Medium for this selection.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(s => {
-        const total = Math.max(0, Number(s.total_fees || 15000));
-        const paid = Math.min(total, Math.max(0, Number(s.paid_amount || 0)));
-        const plan = s.payment_plan === 'Monthly' ? `Monthly (₹${s.monthly_fee || 1500}/mo)` : 'One-Time Course';
+        const total = exactFee(s.total_fees, 15000);
+        const paid = Math.min(total, exactFee(s.paid_amount, 0));
+        const plan = s.payment_plan === 'Monthly' ? `Monthly (₹${exactFee(s.monthly_fee, 1500)}/mo)` : 'One-Time Course';
+        const sid = Number(s.id);
 
         return `
           <tr>
             <td>
-              <strong style="font-size:0.95rem; color:#fff;">${s.name}</strong>
-              <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">Session: ${s.academic_year || '2026-2027'}</div>
+              <strong style="font-size:0.95rem; color:#fff;">${escHtml(s.name)}</strong>
+              <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">Session: ${escHtml(s.academic_year || '2026-2027')}</div>
             </td>
             <td>
-              <span style="color:var(--accent-orange); font-weight:700;">${s.standard}</span>
-              <div><span class="medium-tag">${medOf(s)} Medium</span></div>
+              <span style="color:var(--accent-orange); font-weight:700;">${escHtml(s.standard)}</span>
+              <div><span class="medium-tag">${escHtml(medOf(s))} Medium</span></div>
             </td>
             <td>
-              <div style="color:#eee;">${s.email}</div>
-              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${s.phone || '-'}</div>
+              <div style="color:#eee;">${escHtml(s.email)}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${escHtml(s.phone || '-')}</div>
             </td>
             <td>
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
-                <span class="badge ${s.fee_status === 'Paid' ? 'badge-paid' : 'badge-pending'}">${s.fee_status}</span>
-                <span class="badge-plan">${plan}</span>
+                <span class="badge ${s.fee_status === 'Paid' ? 'badge-paid' : 'badge-pending'}">${escHtml(s.fee_status)}</span>
+                <span class="badge-plan">${escHtml(plan)}</span>
               </div>
               <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted);">
                 Paid: ₹${paid.toLocaleString()} / ₹${total.toLocaleString()}
@@ -3023,12 +3489,12 @@
             </td>
             <td>
               <div class="actions-flex-container">
-                <button class="btn-action btn-wa" onclick="openWhatsAppModal(${s.id})">📲 WhatsApp</button>
-                <button class="btn-action btn-receipt" onclick="openReceiptModal(${s.id})">🧾 Receipt</button>
-                <button class="btn-action btn-promote" onclick="openPromoteModal(${s.id})">🎓 Promote</button>
-                <button class="btn-action btn-edit" onclick="openEditModal(${s.id})">Edit</button>
-                <button class="btn-action" onclick="toggleFeeById(${s.id})">Fee Toggle</button>
-                <button class="btn-action btn-delete" onclick="promptDeleteStudent(${s.id})">Delete</button>
+                <button class="btn-action btn-wa" onclick="openWhatsAppModal(${sid})">📲 WhatsApp</button>
+                <button class="btn-action btn-receipt" onclick="openReceiptModal(${sid})">🧾 Receipt</button>
+                <button class="btn-action btn-promote" onclick="openPromoteModal(${sid})">🎓 Promote</button>
+                <button class="btn-action btn-edit" onclick="openEditModal(${sid})">Edit</button>
+                <button class="btn-action" onclick="toggleFeeById(${sid})">Fee Toggle</button>
+                <button class="btn-action btn-delete" onclick="promptDeleteStudent(${sid})">Delete</button>
               </div>
             </td>
           </tr>
@@ -3038,24 +3504,25 @@
 
     function openEditModal(studentId) {
       const s = cachedStudents.find(item => Number(item.id) === Number(studentId));
-      if(!s) return;
+      if (!s) return;
 
-      const total = Math.max(0, Number(s.total_fees || 15000));
-      const paid = Math.min(total, Math.max(0, Number(s.paid_amount || 0)));
+      const total = exactFee(s.total_fees, 15000);
+      const paid = Math.min(total, exactFee(s.paid_amount, 0));
 
       document.getElementById('edit-id').value = s.id;
-      document.getElementById('edit-name').value = s.name;
-      document.getElementById('edit-email').value = s.email;
+      document.getElementById('edit-name').value = s.name || '';
+      document.getElementById('edit-email').value = s.email || '';
       document.getElementById('edit-phone').value = s.phone || '';
       document.getElementById('edit-medium').value = medOf(s);
-      document.getElementById('edit-std').value = s.standard;
+      document.getElementById('edit-std').value = s.standard || ALL_STANDARDS[0];
       document.getElementById('edit-payment-plan').value = s.payment_plan || 'One-Time';
-      document.getElementById('edit-monthly-fee').value = s.monthly_fee || 1500;
-      document.getElementById('edit-paid-amount').value = paid;
+      document.getElementById('edit-monthly-fee').value = exactFee(s.monthly_fee, 1500);
       document.getElementById('edit-total-fees').value = total;
+      document.getElementById('edit-paid-amount').value = paid;
       document.getElementById('edit-fee-status').value = s.fee_status || 'Pending';
 
       toggleEditMonthlyField(document.getElementById('edit-payment-plan').value);
+      updateEditBalancePreview();
       document.getElementById('edit-modal').style.display = 'flex';
     }
 
@@ -3063,37 +3530,51 @@
       document.getElementById('edit-monthly-fee').disabled = plan !== 'Monthly';
     }
 
-    function closeEditModal() {
-      document.getElementById('edit-modal').style.display = 'none';
+    function updateEditBalancePreview() {
+      const total = Math.max(0, Number(document.getElementById('edit-total-fees').value) || 0);
+      const paid = Math.max(0, Number(document.getElementById('edit-paid-amount').value) || 0);
+      const el = document.getElementById('edit-balance-preview');
+      if (!el) return;
+      if (paid > total) {
+        el.style.color = 'var(--danger)';
+        el.innerText = `⚠️ Paid amount exceeds Total Fee (will be capped to ₹${total.toLocaleString()})`;
+      } else {
+        const bal = total - paid;
+        el.style.color = bal === 0 ? 'var(--success)' : 'var(--text-muted)';
+        el.innerText = `Remaining Balance: ₹${bal.toLocaleString()}`;
+      }
     }
 
-    // STRICT STUDENT EDIT
+    function closeEditModal() { document.getElementById('edit-modal').style.display = 'none'; }
+
     async function saveStudentEdit() {
       const id = Number(document.getElementById('edit-id').value);
       const name = document.getElementById('edit-name').value.trim();
       const email = document.getElementById('edit-email').value.trim();
-      const phone = document.getElementById('edit-phone').value.trim();
+      const rawPhone = document.getElementById('edit-phone').value.trim();
+      const phone = rawPhone ? strictPhone10(rawPhone) : '';
       const standard = document.getElementById('edit-std').value;
       const medium = document.getElementById('edit-medium').value;
       const payment_plan = document.getElementById('edit-payment-plan').value;
-      const monthly_fee = Number(document.getElementById('edit-monthly-fee').value) || 0;
-      const total_fees = Math.max(0, Number(document.getElementById('edit-total-fees').value) || 15000);
-      let paid_amount = Math.max(0, Number(document.getElementById('edit-paid-amount').value) || 0);
-      
-      if (paid_amount > total_fees) {
-        paid_amount = total_fees;
-      }
+      const monthly_fee = Math.max(0, Number(document.getElementById('edit-monthly-fee').value) || 0);
+
+      if (!name || name.length < 2) { showToast('Student name is required', 'error'); return; }
+      if (!EMAIL_REGEX.test(email)) { showToast('Please enter a valid email address', 'error'); return; }
+      if (rawPhone && !phone) { showToast('Contact phone must be exactly 10 digits', 'error'); return; }
+
+      // Exact fee handling — never bumps 0 or discounted fees back to 15000!
+      const rawTotal = document.getElementById('edit-total-fees').value;
+      const rawPaid = document.getElementById('edit-paid-amount').value;
+      const total_fees = rawTotal !== '' ? Math.max(0, Number(rawTotal)) : 0;
+      let paid_amount = rawPaid !== '' ? Math.max(0, Number(rawPaid)) : 0;
+      if (paid_amount > total_fees) paid_amount = total_fees;
 
       let fee_status = document.getElementById('edit-fee-status').value;
-      if (paid_amount >= total_fees && total_fees > 0) {
-        fee_status = 'Paid';
-      }
+      if (paid_amount >= total_fees && total_fees > 0) fee_status = 'Paid';
 
-      if (!name || !email) {
-        showToast('Name and email are required', 'error');
-        return;
-      }
-
+      const btn = document.getElementById('btn-save-student-edit');
+      btn.disabled = true;
+      btn.innerText = 'SAVING...';
       try {
         const res = await fetch(`/api/admin/student/${id}`, {
           method: 'PUT',
@@ -3101,83 +3582,92 @@
           body: JSON.stringify({ name, email, standard, medium, phone, fee_status, paid_amount, total_fees, payment_plan, monthly_fee })
         });
         const data = await res.json();
+        btn.disabled = false;
+        btn.innerText = 'SAVE & UPDATE STUDENT ✓';
         if (res.ok) {
           showToast(data.message || 'Student updated successfully!');
           closeEditModal();
           fetchAdminData();
-        } else {
-          showToast(data.error || 'Failed to update student', 'error');
-        }
-      } catch(e) {
+        } else showToast(data.error || 'Failed to update student', 'error');
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerText = 'SAVE & UPDATE STUDENT ✓';
         showToast('Network error, please try again', 'error');
       }
     }
 
-    // CONTROLLED FEE TOGGLE
-    async function toggleFeeById(id) {
+    // SAFE FEE TOGGLE WITH CONFIRMATION (PREVENTS ACCIDENTAL JUMP)
+    function toggleFeeById(id) {
       const student = cachedStudents.find(s => Number(s.id) === Number(id));
       if (!student) return;
 
-      const totalFee = Math.max(0, Number(student.total_fees || 15000));
-      const currentPaid = Math.min(totalFee, Math.max(0, Number(student.paid_amount || 0)));
+      const totalFee = exactFee(student.total_fees, 15000);
+      const currentPaid = Math.min(totalFee, exactFee(student.paid_amount, 0));
       const newStatus = student.fee_status === 'Paid' ? 'Pending' : 'Paid';
-      
-      let newPaidAmount = currentPaid;
-      if (newStatus === 'Paid') {
-        newPaidAmount = totalFee;
-      } else {
-        newPaidAmount = (currentPaid === totalFee) ? 0 : currentPaid;
-      }
+      const newPaidAmount = newStatus === 'Paid' ? totalFee : (currentPaid === totalFee ? 0 : currentPaid);
 
-      await fetch(`/api/admin/student/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ 
-          name: student.name, 
-          email: student.email, 
-          standard: student.standard, 
-          phone: student.phone, 
-          fee_status: newStatus, 
-          paid_amount: newPaidAmount,
-          total_fees: totalFee,
-          payment_plan: student.payment_plan || 'One-Time',
-          monthly_fee: student.monthly_fee || 0
-        })
-      });
-      showToast(`Status updated to ${newStatus}!`);
-      fetchAdminData();
+      openConfirmModal(
+        `Mark Fee as ${newStatus}?`,
+        `${student.name}: Total Fee stays ₹${totalFee.toLocaleString()}. Paid Amount will update from ₹${currentPaid.toLocaleString()} to ₹${newPaidAmount.toLocaleString()}.`,
+        async () => {
+          await fetch(`/api/admin/student/${Number(id)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({
+              name: student.name,
+              email: student.email,
+              standard: student.standard,
+              medium: medOf(student),
+              phone: student.phone,
+              fee_status: newStatus,
+              paid_amount: newPaidAmount,
+              total_fees: totalFee,
+              payment_plan: student.payment_plan || 'One-Time',
+              monthly_fee: exactFee(student.monthly_fee, 0)
+            })
+          });
+          showToast(`Status updated to ${newStatus}!`);
+          fetchAdminData();
+        }
+      );
     }
 
     function promptDeleteStudent(id) {
       openConfirmModal('Delete Student Account', 'Are you sure you want to delete this student account? The full record will be safely archived in the backup database.', async () => {
-        await fetch(`/api/admin/student/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+        await fetch(`/api/admin/student/${Number(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
         showToast('Student deleted and safely archived in backup database!');
         fetchAdminData();
       });
     }
 
-    // INQUIRIES
+    // ========================================================
+    // INQUIRIES (XSS SAFE)
+    // ========================================================
     function renderInquiriesTable(inquiries) {
-      document.getElementById('inquiries-tbody').innerHTML = inquiries.map(i => `
-        <tr>
-          <td>
-            <strong>${i.parent_name}</strong>
-            ${Number(i.is_read) === 0 ? '<span class="unread-star-badge" style="margin-left:5px;">● * NEW</span>' : ''}
-            <br/><span style="font-size:0.78rem; color:var(--text-muted);">Child: ${i.student_name}</span>
-          </td>
-          <td><span style="color:var(--accent-orange); font-weight:700;">${i.standard}</span></td>
-          <td><a href="tel:${i.phone}" style="color:var(--accent-orange); text-decoration:none;">${i.phone}</a></td>
-          <td>
-            <div style="font-size:0.85rem; color:#f0f0f0; max-width:320px; line-height:1.4;">${i.message ? i.message : '<em style="color:#666;">No message query provided</em>'}</div>
-          </td>
-          <td>
-            <div class="actions-flex-container">
-              <a href="https://wa.me/91${(i.phone || '').replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hello ${i.parent_name},\nThank you for your admission enquiry for ${i.student_name} at Shape & Shine Coaching Class.`)}" target="_blank" class="btn-action btn-wa">📲 WhatsApp</a>
-              <button class="btn-action btn-delete" onclick="promptDeleteInquiry(${i.id})">Remove</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
+      document.getElementById('inquiries-tbody').innerHTML = inquiries.map(i => {
+        const cleanPhone = (i.phone || '').replace(/\D/g, '').slice(-10);
+        const waHref = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(`Hello ${i.parent_name || ''},\nThank you for your admission enquiry for ${i.student_name || ''} at Shape & Shine Coaching Class.`)}`;
+        return `
+          <tr>
+            <td>
+              <strong>${escHtml(i.parent_name)}</strong>
+              ${Number(i.is_read) === 0 ? '<span class="unread-star-badge" style="margin-left:5px;">● * NEW</span>' : ''}
+              <br/><span style="font-size:0.78rem; color:var(--text-muted);">Child: ${escHtml(i.student_name)}</span>
+            </td>
+            <td><span style="color:var(--accent-orange); font-weight:700;">${escHtml(i.standard)}</span></td>
+            <td><a href="tel:${escHtml(cleanPhone)}" style="color:var(--accent-orange); text-decoration:none;">${escHtml(i.phone)}</a></td>
+            <td>
+              <div style="font-size:0.85rem; color:#f0f0f0; max-width:320px; line-height:1.4;">${i.message ? escHtml(i.message) : '<em style="color:#666;">No message query provided</em>'}</div>
+            </td>
+            <td>
+              <div class="actions-flex-container">
+                <a href="${escHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-wa">📲 WhatsApp</a>
+                <button class="btn-action btn-delete" onclick="promptDeleteInquiry(${Number(i.id)})">Remove</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     async function markAllInquiriesRead() {
@@ -3188,7 +3678,7 @@
 
     function promptDeleteInquiry(id) {
       openConfirmModal('Remove Enquiry Lead', 'Are you sure you want to remove this admission enquiry lead?', async () => {
-        await fetch(`/api/admin/inquiries/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+        await fetch(`/api/admin/inquiries/${Number(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
         showToast('Admission enquiry removed successfully.');
         fetchAdminData();
       });
@@ -3196,7 +3686,7 @@
 
     function promptDeleteMark(id) {
       openConfirmModal('Delete Test Record', 'Are you sure you want to delete this score record?', async () => {
-        await fetch(`/api/admin/marks/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+        await fetch(`/api/admin/marks/${Number(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
         showToast('Test mark record deleted successfully.');
         fetchAdminData();
       });
@@ -3206,14 +3696,24 @@
       const title = document.getElementById('mat-title').value.trim();
       const standard = document.getElementById('mat-std').value;
       const subject = document.getElementById('mat-sub').value.trim();
-      const file_link = document.getElementById('mat-url').value.trim();
+      const rawUrl = document.getElementById('mat-url').value.trim();
+      const file_link = rawUrl ? (safeUrl(rawUrl) === '#' ? '' : rawUrl) : '';
       const fileInput = document.getElementById('mat-pdf-file');
+
+      if (rawUrl && !file_link) {
+        showToast('Web link must start with https:// or http://', 'error');
+        return;
+      }
 
       let file_data = '';
       let file_name = '';
 
       if (fileInput.files.length > 0) {
         const file = fileInput.files[0];
+        if (file.type !== 'application/pdf') {
+          showToast('Only PDF files are allowed for upload', 'error');
+          return;
+        }
         file_name = file.name;
         file_data = await new Promise((resolve) => {
           const reader = new FileReader();
@@ -3223,7 +3723,7 @@
       }
 
       if (!file_data && !file_link) {
-        showToast('Please upload a PDF file or provide a web link', 'error');
+        showToast('Please upload a PDF file or provide a valid https:// web link', 'error');
         return;
       }
 
@@ -3231,37 +3731,46 @@
       btn.innerText = 'UPLOADING...';
       btn.disabled = true;
 
-      const res = await fetch('/api/admin/materials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ title, standard, medium: document.getElementById('mat-medium').value, subject, file_link, file_data, file_name })
-      });
+      try {
+        const res = await fetch('/api/admin/materials', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ title, standard, medium: document.getElementById('mat-medium').value, subject, file_link, file_data, file_name })
+        });
+        btn.innerText = 'ADD STUDY MATERIAL →';
+        btn.disabled = false;
 
-      btn.innerText = 'ADD STUDY MATERIAL →';
-      btn.disabled = false;
-
-      if(res.ok) {
-        showToast('Study material published successfully!');
-        document.getElementById('mat-title').value = '';
-        document.getElementById('mat-sub').value = '';
-        document.getElementById('mat-url').value = '';
-        document.getElementById('mat-pdf-file').value = '';
-        fetchAdminData();
+        if (res.ok) {
+          showToast('Study material published successfully!');
+          document.getElementById('mat-title').value = '';
+          document.getElementById('mat-sub').value = '';
+          document.getElementById('mat-url').value = '';
+          document.getElementById('mat-pdf-file').value = '';
+          fetchAdminData();
+        } else showToast('Failed to upload study material', 'error');
+      } catch (e) {
+        btn.innerText = 'ADD STUDY MATERIAL →';
+        btn.disabled = false;
+        showToast('Server error while uploading', 'error');
       }
     }
 
     function promptDeleteMaterial(id) {
       openConfirmModal('Delete Study Material', 'Are you sure you want to remove this study material?', async () => {
-        await fetch(`/api/admin/materials/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+        await fetch(`/api/admin/materials/${Number(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
         showToast('Study material removed successfully.');
         fetchAdminData();
       });
     }
 
     // ========================================================
-    // POPUPS: bottom-sheet behaviour (tap outside / swipe down / Esc to close)
+    // MODALS: BACKDROP CLICK, SWIPE DOWN & ESCAPE KEY
     // ========================================================
     const MODAL_CLOSERS = {
+      'pdf-viewer-modal': () => closePdfModal(),
+      'edit-teacher-modal': () => closeEditTeacherModal(),
+      'edit-gallery-modal': () => closeEditGalleryModal(),
+      'add-student-modal': () => closeAddStudentModal(),
       'whatsapp-modal': () => closeWhatsAppModal(),
       'receipt-modal': () => closeReceiptModal(),
       'edit-modal': () => closeEditModal(),
@@ -3285,8 +3794,6 @@
 
     document.querySelectorAll('.modal-overlay').forEach(overlay => {
       modalObserver.observe(overlay, { attributes: true, attributeFilter: ['style'] });
-
-      // tap on the dark background closes (only if the press also started there)
       let pressedOnBackdrop = false;
       overlay.addEventListener('pointerdown', (e) => { pressedOnBackdrop = (e.target === overlay); });
       overlay.addEventListener('click', (e) => {
@@ -3294,7 +3801,6 @@
         pressedOnBackdrop = false;
       });
 
-      // swipe down on the sheet's top handle area to close (mobile)
       const box = overlay.querySelector('.modal-box');
       if (!box) return;
       let startY = 0, dy = 0, dragging = false;
@@ -3335,15 +3841,14 @@
     });
 
     // ========================================================
-    // BACKGROUND REFRESH (every 7s)
-    // pauses when the app is in background or a popup is open
+    // BACKGROUND REFRESH (PAUSES WHEN HIDDEN OR MODAL OPEN)
     // ========================================================
     setInterval(() => {
       if (document.hidden || isAnyModalOpen()) return;
       fetchAdminData(true);
     }, 7000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) fetchAdminData(true);
+      if (!document.hidden && !isAnyModalOpen()) fetchAdminData(true);
     });
   </script>
 </body>
