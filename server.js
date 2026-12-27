@@ -17,7 +17,13 @@ const JWT_SECRET = process.env.JWT_SECRET || 'shape_and_shine_super_secret_key_2
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ limit: '15mb', extended: true }));
 app.use(cors());
-app.use(express.static(__dirname));
+app.use((req, res, next) => {
+  if (/\.(env|db|json|js|md)$/i.test(req.path) || req.path.startsWith('/.')) {
+    return res.status(403).send('Forbidden');
+  }
+  next();
+});
+app.use(express.static(__dirname, { dotfiles: 'deny' }));
 
 let activeUsersCount = 5;
 
@@ -265,6 +271,7 @@ async function initDatabase() {
       `CREATE UNIQUE INDEX IF NOT EXISTS standard_fees_medium_standard_idx ON standard_fees (medium, standard)`,
       `CREATE UNIQUE INDEX IF NOT EXISTS batch_timings_medium_standard_idx ON batch_timings (medium, standard)`,
       `ALTER TABLE study_materials ADD COLUMN IF NOT EXISTS medium TEXT DEFAULT 'All'`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_data TEXT DEFAULT ''`,
       `UPDATE users SET medium = 'English' WHERE role != 'admin' AND (medium IS NULL OR medium NOT IN ('English','Hindi','Gujarati'))`
     ];
     for (const q of migrations.slice(0, 2)) {
@@ -791,7 +798,7 @@ app.get('/api/student/data', authenticateToken, async (req, res) => {
     const studentId = Number(req.user.id);
 
     const uRes = await pool.query(
-      `SELECT id, name, email, standard, medium, phone, fee_status, payment_plan, monthly_fee, paid_amount, total_fees, academic_year FROM users WHERE id = $1`,
+      `SELECT id, name, email, standard, medium, phone, photo_data, fee_status, payment_plan, monthly_fee, paid_amount, total_fees, academic_year FROM users WHERE id = $1`,
       [studentId]
     );
     const profile = uRes.rows[0];
@@ -877,6 +884,29 @@ app.put('/api/student/messages/read', authenticateToken, async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: 'Failed to mark messages read.' });
+  }
+});
+
+app.put('/api/student/profile', authenticateToken, async (req, res) => {
+  try {
+    const studentId = Number(req.user.id);
+    const { name, email, phone, photo_data } = req.body;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const cleanPhone = sanitizePhone(phone);
+
+    if (!name || name.trim().length < 2) return res.status(400).json({ error: 'Please enter a valid full name.' });
+    if (!email || !emailRegex.test(email.trim())) return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (!cleanPhone || cleanPhone.length !== 10) return res.status(400).json({ error: 'Mobile number must be exactly 10 digits.' });
+
+    const safePhoto = (photo_data && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(String(photo_data))) ? String(photo_data) : '';
+    await pool.query(
+      `UPDATE users SET name = $1, email = $2, phone = $3, photo_data = $4 WHERE id = $5 AND role != 'admin'`,
+      [name.trim(), email.trim().toLowerCase(), cleanPhone, safePhoto, studentId]
+    );
+    res.json({ message: 'Profile & photo saved permanently!' });
+  } catch (err) {
+    if (err.code === '23505') return res.status(400).json({ error: 'Email is already used by another account.' });
+    res.status(500).json({ error: 'Failed to update profile.' });
   }
 });
 
@@ -1123,7 +1153,7 @@ app.post('/api/admin/generate-receipt', authenticateToken, requireAdmin, async (
     const student = sRes.rows[0];
     if (!student) return res.status(404).json({ error: 'Student not found.' });
 
-    const total = Math.max(0, Number(student.total_fees || 15000));
+    const total = student.total_fees !== null && student.total_fees !== undefined ? Math.max(0, Number(student.total_fees)) : 15000;
     const alreadyPaid = Math.max(0, Number(student.paid_amount || 0));
     const remainingBalance = Math.max(0, total - alreadyPaid);
 
@@ -1379,6 +1409,10 @@ app.delete('/api/admin/inquiries/:id', authenticateToken, requireAdmin, async (r
   } catch (err) {
     res.status(500).json({ error: 'Failed to remove inquiry.' });
   }
+});
+
+app.get('/logo.png', (req, res) => {
+  res.sendFile(path.join(__dirname, 'logo.png'));
 });
 
 app.get('/admin.html', (req, res) => {
