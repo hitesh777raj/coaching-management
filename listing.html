@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090b" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="apple-touch-icon" href="/logo.png" />
+  <title>Shape & Shine // Admission Listing Details</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #08090b;
+      --bg-card: rgba(18, 20, 24, 0.88);
+      --accent-orange: #e8590c;
+      --accent-hover: #ff6b1a;
+      --text-white: #f5f6f8;
+      --text-muted: #848995;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --success: #2ed573;
+      --danger: #ff4757;
+      --whatsapp: #25d366;
+      --info: #38bdf8;
+    }
+
+    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg-dark); color: var(--text-white); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+    #toast-container { position: fixed; top: 1.4rem; right: 1.4rem; z-index: 5500; display: flex; flex-direction: column; gap: 0.7rem; pointer-events: none; }
+    .toast { background: rgba(18, 20, 24, 0.98); border: 1px solid var(--border-subtle); color: #fff; padding: 0.95rem 1.4rem; border-radius: 14px; font-size: 0.88rem; font-weight: 600; pointer-events: auto; transform: translateX(120%); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
+    .toast.show { transform: translateX(0); }
+    .toast.success { border-left: 4px solid var(--accent-orange); }
+    .toast.error { border-left: 4px solid var(--danger); }
+
+    header {
+      padding: 0.85rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
+      background: rgba(10, 11, 14, 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle); position: sticky; top: 0; z-index: 100; gap: 0.8rem; flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 1rem; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .live-clock-pill {
+      display: inline-flex; align-items: center; gap: 8px; background: rgba(232, 89, 12, 0.14);
+      border: 1px solid rgba(232, 89, 12, 0.4); color: #ffb38a; padding: 0.45rem 0.95rem;
+      border-radius: 30px; font-size: 0.78rem; font-weight: 800; white-space: nowrap;
+    }
+    .btn-top {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-subtle); color: var(--text-white);
+      padding: 0.5rem 1rem; border-radius: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      text-decoration: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; touch-action: manipulation;
+    }
+    .btn-top:hover { background: var(--accent-orange); border-color: var(--accent-orange); }
+    .btn-back-admin { background: rgba(232, 89, 12, 0.18); border-color: rgba(232, 89, 12, 0.55); color: #fff; }
+
+    .container { max-width: 1380px; margin: 1.6rem auto; padding: 0 1.2rem 3rem; flex: 1; width: 100%; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.6rem; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.25rem; }
+    .kpi-label { color: var(--text-muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.35rem; }
+    .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 1.9rem; font-weight: 700; }
+
+    .layout-grid { display: grid; grid-template-columns: 410px minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+    .panel-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 22px; padding: 1.6rem; overflow: hidden; }
+    .panel-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .input-group { margin-bottom: 0.95rem; }
+    .input-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.8px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.35rem; display: block; }
+    input, select, textarea {
+      width: 100%; background: #181b22; border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 0.78rem 0.95rem; color: #fff; font-size: 0.9rem; outline: none; transition: border 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent-orange); box-shadow: 0 0 10px rgba(232, 89, 12, 0.25); }
+    select option { background: #181b22; color: #fff; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn-create {
+      background: var(--accent-orange); color: #fff; width: 100%; padding: 0.95rem; border-radius: 12px;
+      border: none; font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; cursor: pointer;
+      transition: all 0.2s; margin-top: 0.4rem; touch-action: manipulation;
+    }
+    .btn-create:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 20px rgba(232, 89, 12, 0.35); }
+    .btn-create:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+    .filter-bar input, .filter-bar select { width: auto; flex: 1 1 150px; padding: 0.65rem 0.85rem; font-size: 0.84rem; }
+
+    .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding: 0.85rem 0.75rem; border-bottom: 1px solid var(--border-subtle); }
+    td { padding: 0.95rem 0.75rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.85rem; vertical-align: top; }
+
+    .badge { padding: 3px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; display: inline-block; }
+    .st-walkin { background: rgba(56, 189, 248, 0.16); color: var(--info); }
+    .st-followup { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .st-interested { background: rgba(232, 89, 12, 0.18); color: var(--accent-orange); }
+    .st-admitted { background: rgba(46, 213, 115, 0.16); color: var(--success); }
+
+    .actions-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-action {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: #fff;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; touch-action: manipulation;
+    }
+    .btn-action:hover { background: var(--accent-orange); border-color: var(--accent-orange); }
+    .btn-wa { background: rgba(37,211,102,0.15); border-color: rgba(37,211,102,0.4); color: var(--whatsapp); }
+    .btn-wa:hover { background: var(--whatsapp); color: #fff; }
+    .btn-admit { background: rgba(155, 89, 182, 0.18); border-color: rgba(155, 89, 182, 0.4); color: #d4a5ea; }
+    .btn-admit:hover { background: #9b59b6; color: #fff; }
+    .btn-edit { background: rgba(46,213,115,0.15); border-color: rgba(46,213,115,0.3); color: var(--success); }
+    .btn-edit:hover { background: var(--success); color: #000; }
+    .btn-delete { background: rgba(255,71,87,0.15); border-color: rgba(255,71,87,0.3); color: var(--danger); }
+    .btn-delete:hover { background: var(--danger); color: #fff; }
+
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(6px); display: none; justify-content: center; align-items: center; z-index: 4000; padding: 1.2rem; overscroll-behavior: contain;
+    }
+    .modal-box {
+      background: #11141a; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 22px; padding: 1.8rem;
+      width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; box-shadow: 0 25px 60px rgba(0,0,0,0.9);
+    }
+    body.modal-open { overflow: hidden; }
+
+    footer { border-top: 1px solid var(--border-subtle); padding: 2rem 1.5rem; background: #060708; margin-top: auto; font-size: 0.82rem; color: var(--text-muted); }
+
+    @media (max-width: 1024px) {
+      .layout-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      header { padding: calc(0.65rem + env(safe-area-inset-top)) 0.9rem 0.65rem; }
+      .container { padding: 0 0.8rem 2.5rem; margin-top: 1rem; }
+      .panel-card { padding: 1.15rem; border-radius: 18px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+      input, select, textarea { font-size: 16px !important; }
+      .two-col { grid-template-columns: 1fr; }
+      .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
+      .stack-table thead { display: none; }
+      .stack-table tr { background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 0.9rem 1rem; margin-bottom: 0.8rem; }
+      .stack-table td { border: none; padding: 0.28rem 0; }
+      .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0.45rem; }
+      .btn-action { justify-content: center; min-height: 36px; }
+      .modal-overlay { align-items: flex-end; padding: 0; }
+      .modal-box { max-width: 100%; border-radius: 24px 24px 0 0; padding: 1.4rem 1.1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container"></div>
+
+  <header>
+    <div class="brand">
+      <img src="/logo.png" alt="Logo" style="width:30px; height:30px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(255,190,80,0.7);" onerror="this.style.display='none';" />
+      <span>SHAPE & SHINE // <span style="color:var(--accent-orange);">LISTING DETAILS</span></span>
+    </div>
+    <div class="live-clock-pill" id="live-ist-clock">🕒 Loading IST Time...</div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="admin.html" class="btn-top btn-back-admin">← Back to Admin</a>
+      <button class="btn-top" onclick="logoutAdmin()">LOGOUT</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Listings</div><div class="kpi-val" id="kpi-total" style="color:var(--accent-orange);">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Today's Entries</div><div class="kpi-val" id="kpi-today" style="color:var(--info);">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Follow-Ups / Walk-In</div><div class="kpi-val" id="kpi-pending" style="color:#fbbf24;">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Confirmed Admitted</div><div class="kpi-val" id="kpi-admitted" style="color:var(--success);">0</div></div>
+    </section>
+
+    <div class="layout-grid">
+      <!-- LEFT: QUICK WALK-IN ADMISSION LISTING FORM -->
+      <section class="panel-card">
+        <div class="panel-title">
+          <span>📝 New Walk-In / Admission Entry</span>
+          <span style="font-size:0.72rem; color:var(--success); font-weight:700;">🔒 Auto-Saved</span>
+        </div>
+        <form id="listing-form" onsubmit="event.preventDefault(); submitListing();">
+          <div class="two-col">
+            <div class="input-group">
+              <label class="input-label">Current Date</label>
+              <input type="date" id="l-date" required />
+            </div>
+            <div class="input-group">
+              <label class="input-label">Current Time (Auto)</label>
+              <input type="text" id="l-time" placeholder="09:45 PM" required />
+            </div>
+          </div>
+
+          <div class="input-group"><label class="input-label">Student Full Name *</label><input type="text" id="l-student" placeholder="Aarav Patel" required /></div>
+          <div class="input-group"><label class="input-label">Parent / Guardian Name *</label><input type="text" id="l-parent" placeholder="Mr. Maheshbhai Patel" required /></div>
+
+          <div class="two-col">
+            <div class="input-group"><label class="input-label">Mobile Number (10 Digits) *</label><input type="tel" id="l-phone" placeholder="9824528709" maxlength="10" inputmode="numeric" required /></div>
+            <div class="input-group">
+              <label class="input-label">Medium *</label>
+              <select id="l-medium">
+                <option value="English">English Medium</option>
+                <option value="Hindi">Hindi Medium</option>
+                <option value="Gujarati">Gujarati Medium</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="input-group"><label class="input-label">Standard / Class *</label><select id="l-std"></select></div>
+            <div class="input-group"><label class="input-label">Quoted Fee (₹)</label><input type="number" id="l-fee" min="0" placeholder="15000" /></div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Full Address *</label>
+            <textarea id="l-address" rows="2" placeholder="House No, Society, Area (e.g., 213, Shivnagar Society, Udhana, Surat)" required></textarea>
+          </div>
+
+          <div class="two-col">
+            <div class="input-group">
+              <label class="input-label">Attended By Teacher</label>
+              <input type="text" id="l-teacher" list="teacher-suggestions" placeholder="Vishal Bhaiya / Rishabh Sir" />
+              <datalist id="teacher-suggestions"></datalist>
+            </div>
+            <div class="input-group">
+              <label class="input-label">Admission Status</label>
+              <select id="l-status">
+                <option value="Walk-In">Walk-In Visited</option>
+                <option value="Interested">Interested</option>
+                <option value="Follow-Up">Follow-Up Needed</option>
+                <option value="Admitted">Admitted</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Teacher Remarks / Batch Notes</label>
+            <textarea id="l-notes" rows="2" placeholder="Morning batch preferred, will pay fee on Monday..."></textarea>
+          </div>
+
+          <button type="submit" id="btn-save-listing" class="btn-create">SAVE LISTING ENTRY ✓</button>
+        </form>
+      </section>
+
+      <!-- RIGHT: DATE & TIME WISE SAVED LISTINGS -->
+      <section class="panel-card">
+        <div class="panel-title">
+          <span>📋 Saved Admission Listings</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-action" onclick="setTodayFilter()">📅 Today Only</button>
+            <button class="btn-action" onclick="clearFilters()">Show All</button>
+            <button class="btn-action btn-edit" onclick="exportListingsCsv()">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" id="f-search" placeholder="Search name, phone, address, teacher..." oninput="renderListings()" />
+          <input type="date" id="f-date" onchange="renderListings()" />
+          <select id="f-status" onchange="renderListings()">
+            <option value="ALL">All Status</option>
+            <option value="Walk-In">Walk-In</option>
+            <option value="Interested">Interested</option>
+            <option value="Follow-Up">Follow-Up</option>
+            <option value="Admitted">Admitted</option>
+          </select>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="stack-table">
+            <thead>
+              <tr>
+                <th>Date & Time</th>
+                <th>Student & Parent</th>
+                <th>Class & Address</th>
+                <th>Teacher & Notes</th>
+                <th>Status & Actions</th>
+              </tr>
+            </thead>
+            <tbody id="listings-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- EDIT LISTING MODAL -->
+  <div class="modal-overlay" id="edit-listing-modal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h3 style="font-size:1.2rem; font-weight:800;">✏️ Update Listing Details</h3>
+        <button onclick="closeEditListingModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer;">×</button>
+      </div>
+      <input type="hidden" id="el-id" />
+      <div class="two-col">
+        <div class="input-group"><label class="input-label">Student Name</label><input type="text" id="el-student" required /></div>
+        <div class="input-group"><label class="input-label">Parent Name</label><input type="text" id="el-parent" required /></div>
+      </div>
+      <div class="two-col">
+        <div class="input-group"><label class="input-label">Mobile (10 Digits)</label><input type="tel" id="el-phone" maxlength="10" inputmode="numeric" required /></div>
+        <div class="input-group"><label class="input-label">Medium</label><select id="el-medium"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Gujarati">Gujarati</option></select></div>
+      </div>
+      <div class="two-col">
+        <div class="input-group"><label class="input-label">Standard</label><select id="el-std"></select></div>
+        <div class="input-group"><label class="input-label">Quoted Fee (₹)</label><input type="number" id="el-fee" min="0" /></div>
+      </div>
+      <div class="input-group"><label class="input-label">Address</label><textarea id="el-address" rows="2" required></textarea></div>
+      <div class="two-col">
+        <div class="input-group"><label class="input-label">Teacher Name</label><input type="text" id="el-teacher" /></div>
+        <div class="input-group"><label class="input-label">Status</label><select id="el-status"><option value="Walk-In">Walk-In</option><option value="Interested">Interested</option><option value="Follow-Up">Follow-Up</option><option value="Admitted">Admitted</option></select></div>
+      </div>
+      <div class="input-group"><label class="input-label">Notes</label><textarea id="el-notes" rows="2"></textarea></div>
+      <button class="btn-create" onclick="saveEditedListing()">SAVE CHANGES ✓</button>
+      <button style="background:none; border:none; color:var(--text-muted); width:100%; margin-top:0.8rem; cursor:pointer;" onclick="closeEditListingModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- 1-CLICK CONVERT TO STUDENT ADMISSION MODAL -->
+  <div class="modal-overlay" id="admit-modal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <div>
+          <h3 style="font-size:1.2rem; font-weight:800; color:#d4a5ea;">🎓 Confirm Student Admission</h3>
+          <p style="font-size:0.78rem; color:var(--text-muted);">Create official student login account in Student Directory</p>
+        </div>
+        <button onclick="closeAdmitModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer;">×</button>
+      </div>
+      <input type="hidden" id="ad-listing-id" />
+      <div class="input-group"><label class="input-label">Student Name</label><input type="text" id="ad-name" required /></div>
+      <div class="input-group"><label class="input-label">Student Email *</label><input type="email" id="ad-email" placeholder="student@gmail.com" required /></div>
+      <div class="two-col">
+        <div class="input-group"><label class="input-label">Phone (10 Digits)</label><input type="tel" id="ad-phone" maxlength="10" inputmode="numeric" required /></div>
+        <div class="input-group"><label class="input-label">Payment Plan</label><select id="ad-plan"><option value="One-Time">One-Time</option><option value="Monthly">Monthly</option></select></div>
+      </div>
+      <div class="two-col">
+        <div class="input-group"><label class="input-label">Medium</label><select id="ad-medium"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Gujarati">Gujarati</option></select></div>
+        <div class="input-group"><label class="input-label">Standard</label><select id="ad-std"></select></div>
+      </div>
+      <div class="input-group"><label class="input-label">Initial Login Password</label><input type="text" id="ad-pass" value="Student123" maxlength="20" required /></div>
+      <button class="btn-create" id="btn-confirm-admit" style="background:#9b59b6;" onclick="confirmConvertAdmission()">CONFIRM & CREATE STUDENT ✓</button>
+      <button style="background:none; border:none; color:var(--text-muted); width:100%; margin-top:0.8rem; cursor:pointer;" onclick="closeAdmitModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div class="modal-overlay" id="confirm-modal">
+    <div class="modal-box" style="max-width:400px; text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:0.6rem;">⚠️</div>
+      <h3 style="font-size:1.25rem; font-weight:800; margin-bottom:0.5rem;">Remove Listing?</h3>
+      <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:1.5rem;">Record will be safely archived in backup table before removing from this view.</p>
+      <div style="display:flex; gap:10px;">
+        <button style="flex:1; background:rgba(255,255,255,0.08); border:1px solid var(--border-subtle); color:#fff; padding:0.85rem; border-radius:12px; font-weight:700; cursor:pointer;" onclick="closeConfirmModal()">Cancel</button>
+        <button style="flex:1; background:var(--danger); border:none; color:#fff; padding:0.85rem; border-radius:12px; font-weight:700; cursor:pointer;" id="btn-confirm-del">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div style="max-width:1380px; margin:0 auto; display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+      <div><strong style="color:#fff;">SHAPE & SHINE COACHING CLASS</strong> • Admission Listing Desk (Secured Admin Portal)</div>
+      <div>213, Shivnagar Society, Udhana, Surat</div>
+    </div>
+  </footer>
+
+  <script>
+    function escHtml(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function strictPhone10(raw) {
+      let d = String(raw || '').replace(/\D/g, '');
+      if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+      else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+      return /^\d{10}$/.test(d) ? d : '';
+    }
+    const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{6,20}$/;
+
+    function safeParseUser() {
+      try { const r = localStorage.getItem('user'); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+    }
+    function logoutAdmin() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.href = 'index.html';
+    }
+
+    const token = localStorage.getItem('token');
+    const user = safeParseUser();
+    if (!token || !user || user.role !== 'admin') logoutAdmin();
+
+    const ALL_STANDARDS = [
+      "1st Standard", "2nd Standard", "3rd Standard", "4th Standard", "5th Standard",
+      "6th Standard", "7th Standard", "8th Standard", "9th Standard", "10th Standard (Board)",
+      "11th Science", "11th Commerce", "12th Science (Board)", "12th Commerce (Board)"
+    ];
+
+    let cachedListings = [];
+    let deleteTargetId = null;
+    let timeManuallyEdited = false;
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container'), t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.innerHTML = `<span>${type === 'success' ? '✓' : '✖'}</span> ${escHtml(msg)}`;
+      c.appendChild(t);
+      setTimeout(() => t.classList.add('show'), 20);
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, 3500);
+    }
+
+    function getISTDateString() {
+      return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    }
+    function getISTTimeString() {
+      return new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+
+    function updateClockAndAutoFields() {
+      const now = new Date();
+      const istStr = now.toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+      });
+      document.getElementById('live-ist-clock').innerText = `🕒 ${istStr} (IST)`;
+      if (!timeManuallyEdited) {
+        document.getElementById('l-date').value = getISTDateString();
+        document.getElementById('l-time').value = getISTTimeString();
+      }
+    }
+    document.getElementById('l-time').addEventListener('input', () => { timeManuallyEdited = true; });
+    updateClockAndAutoFields();
+    setInterval(updateClockAndAutoFields, 1000);
+
+    // Populate Standard dropdowns & Teachers datalist
+    function initDropdowns() {
+      const opts = ALL_STANDARDS.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+      ['l-std', 'el-std', 'ad-std'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.innerHTML = opts; el.value = '10th Standard (Board)'; }
+      });
+    }
+    initDropdowns();
+
+    async function loadTeachersForList() {
+      try {
+        const res = await fetch('/api/teachers');
+        const list = await res.json();
+        document.getElementById('teacher-suggestions').innerHTML = (list || []).map(t => `<option value="${escHtml(t.name)}"></option>`).join('');
+      } catch (e) {}
+    }
+    loadTeachersForList();
+
+    // Auto-save form draft so data isn't lost even if browser closes mid-typing
+    const DRAFT_KEY = 'listing_form_draft_v1';
+    const DRAFT_IDS = ['l-student', 'l-parent', 'l-phone', 'l-medium', 'l-std', 'l-fee', 'l-address', 'l-teacher', 'l-status', 'l-notes'];
+    function saveDraft() {
+      try {
+        const d = {};
+        DRAFT_IDS.forEach(id => { d[id] = document.getElementById(id).value; });
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+      } catch (e) {}
+    }
+    function restoreDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        DRAFT_IDS.forEach(id => { if (d[id] !== undefined && d[id] !== '') document.getElementById(id).value = d[id]; });
+      } catch (e) {}
+    }
+    DRAFT_IDS.forEach(id => document.getElementById(id)?.addEventListener('input', saveDraft));
+    restoreDraft();
+
+    async function fetchListings() {
+      try {
+        const res = await fetch('/api/admin/listings', { headers: { 'Authorization': `Bearer ${token}` } });
+        if (res.status === 401 || res.status === 403) { logoutAdmin(); return; }
+        cachedListings = await res.json();
+        if (!Array.isArray(cachedListings)) cachedListings = [];
+        updateKPIs();
+        renderListings();
+      } catch (e) { console.error(e); }
+    }
+
+    function updateKPIs() {
+      const today = getISTDateString();
+      document.getElementById('kpi-total').innerText = cachedListings.length;
+      document.getElementById('kpi-today').innerText = cachedListings.filter(x => x.entry_date === today).length;
+      document.getElementById('kpi-pending').innerText = cachedListings.filter(x => x.status !== 'Admitted').length;
+      document.getElementById('kpi-admitted').innerText = cachedListings.filter(x => x.status === 'Admitted').length;
+    }
+
+    function statusClass(st) {
+      if (st === 'Admitted') return 'st-admitted';
+      if (st === 'Follow-Up') return 'st-followup';
+      if (st === 'Interested') return 'st-interested';
+      return 'st-walkin';
+    }
+
+    function renderListings() {
+      const q = (document.getElementById('f-search').value || '').toLowerCase().trim();
+      const fDate = document.getElementById('f-date').value;
+      const fStatus = document.getElementById('f-status').value;
+
+      const filtered = cachedListings.filter(item => {
+        if (fDate && item.entry_date !== fDate) return false;
+        if (fStatus !== 'ALL' && item.status !== fStatus) return false;
+        if (q) {
+          const hay = `${item.student_name} ${item.parent_name} ${item.phone} ${item.address} ${item.teacher_name} ${item.standard} ${item.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('listings-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-muted);">No admission listings found for this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const cleanPhone = strictPhone10(item.phone);
+        const waHref = cleanPhone ? `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(`Hello ${item.parent_name},\nThank you for visiting Shape & Shine Coaching Class for ${item.student_name} (${item.standard}). Feel free to reach out for batch & admission details!`)}` : '#';
+        const lid = Number(item.id);
+        return `
+          <tr>
+            <td>
+              <strong style="color:#fff;">${escHtml(item.entry_date)}</strong>
+              <div style="font-size:0.76rem; color:var(--accent-orange); font-weight:700; margin-top:2px;">🕒 ${escHtml(item.entry_time)}</div>
+            </td>
+            <td>
+              <strong style="color:#fff; font-size:0.94rem;">${escHtml(item.student_name)}</strong>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Parent: ${escHtml(item.parent_name)}</div>
+              <div style="font-size:0.78rem; color:var(--info); margin-top:2px;">📞 ${escHtml(item.phone)}</div>
+            </td>
+            <td>
+              <span style="color:var(--accent-orange); font-weight:700;">${escHtml(item.standard)}</span>
+              <span style="font-size:0.72rem; color:#6cb2ff; margin-left:4px;">(${escHtml(item.medium)})</span>
+              <div style="font-size:0.78rem; color:#ddd; margin-top:4px; max-width:230px; line-height:1.35;">📍 ${escHtml(item.address)}</div>
+              ${item.quoted_fee ? `<div style="font-size:0.75rem; color:var(--success); font-weight:700; margin-top:3px;">Quoted Fee: ₹${Number(item.quoted_fee).toLocaleString()}</div>` : ''}
+            </td>
+            <td>
+              <div style="font-size:0.8rem; font-weight:700; color:#fff;">👨‍🏫 ${escHtml(item.teacher_name || 'Admin Desk')}</div>
+              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; max-width:210px; line-height:1.35;">${escHtml(item.notes || '-')}</div>
+            </td>
+            <td>
+              <div style="margin-bottom:8px;"><span class="badge ${statusClass(item.status)}">${escHtml(item.status)}</span></div>
+              <div class="actions-row">
+                ${cleanPhone ? `<a href="${escHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-wa">📲 WhatsApp</a>` : ''}
+                ${item.status !== 'Admitted' ? `<button class="btn-action btn-admit" onclick="openAdmitModal(${lid})">🎓 Admit</button>` : ''}
+                <button class="btn-action btn-edit" onclick="openEditListingModal(${lid})">✏️ Edit</button>
+                <button class="btn-action btn-delete" onclick="promptDeleteListing(${lid})">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setTodayFilter() {
+      document.getElementById('f-date').value = getISTDateString();
+      renderListings();
+    }
+    function clearFilters() {
+      document.getElementById('f-search').value = '';
+      document.getElementById('f-date').value = '';
+      document.getElementById('f-status').value = 'ALL';
+      renderListings();
+    }
+
+    async function submitListing() {
+      const student_name = document.getElementById('l-student').value.trim();
+      const parent_name = document.getElementById('l-parent').value.trim();
+      const phone = strictPhone10(document.getElementById('l-phone').value);
+      const medium = document.getElementById('l-medium').value;
+      const standard = document.getElementById('l-std').value;
+      const quoted_fee = Math.max(0, Number(document.getElementById('l-fee').value) || 0);
+      const address = document.getElementById('l-address').value.trim();
+      const teacher_name = document.getElementById('l-teacher').value.trim();
+      const status = document.getElementById('l-status').value;
+      const notes = document.getElementById('l-notes').value.trim();
+      const entry_date = document.getElementById('l-date').value || getISTDateString();
+      const entry_time = (timeManuallyEdited ? document.getElementById('l-time').value.trim() : getISTTimeString()) || getISTTimeString();
+
+      if (!student_name || student_name.length < 2) { showToast('Enter student full name', 'error'); return; }
+      if (!parent_name || parent_name.length < 2) { showToast('Enter parent name', 'error'); return; }
+      if (!phone) { showToast('Mobile number must be exactly 10 digits', 'error'); return; }
+      if (!address || address.length < 4) { showToast('Please enter student address', 'error'); return; }
+
+      const btn = document.getElementById('btn-save-listing');
+      btn.disabled = true; btn.innerText = 'SAVING SAFELY...';
+
+      try {
+        const res = await fetch('/api/admin/listings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ student_name, parent_name, phone, medium, standard, quoted_fee, address, teacher_name, status, notes, entry_date, entry_time })
+        });
+        const data = await res.json();
+        btn.disabled = false; btn.innerText = 'SAVE LISTING ENTRY ✓';
+
+        if (res.ok) {
+          showToast(data.message || 'Admission listing saved permanently!');
+          localStorage.removeItem(DRAFT_KEY);
+          document.getElementById('listing-form').reset();
+          timeManuallyEdited = false;
+          updateClockAndAutoFields();
+          fetchListings();
+        } else showToast(data.error || 'Failed to save listing', 'error');
+      } catch (e) {
+        btn.disabled = false; btn.innerText = 'SAVE LISTING ENTRY ✓';
+        showToast('Server connection error', 'error');
+      }
+    }
+
+    function openEditListingModal(id) {
+      const item = cachedListings.find(x => Number(x.id) === Number(id));
+      if (!item) return;
+      document.getElementById('el-id').value = item.id;
+      document.getElementById('el-student').value = item.student_name || '';
+      document.getElementById('el-parent').value = item.parent_name || '';
+      document.getElementById('el-phone').value = item.phone || '';
+      document.getElementById('el-medium').value = item.medium || 'English';
+      document.getElementById('el-std').value = item.standard || ALL_STANDARDS[0];
+      document.getElementById('el-fee').value = Number(item.quoted_fee || 0);
+      document.getElementById('el-address').value = item.address || '';
+      document.getElementById('el-teacher').value = item.teacher_name || '';
+      document.getElementById('el-status').value = item.status || 'Walk-In';
+      document.getElementById('el-notes').value = item.notes || '';
+      document.getElementById('edit-listing-modal').style.display = 'flex';
+    }
+    function closeEditListingModal() { document.getElementById('edit-listing-modal').style.display = 'none'; }
+
+    async function saveEditedListing() {
+      const id = Number(document.getElementById('el-id').value);
+      const student_name = document.getElementById('el-student').value.trim();
+      const parent_name = document.getElementById('el-parent').value.trim();
+      const phone = strictPhone10(document.getElementById('el-phone').value);
+      const medium = document.getElementById('el-medium').value;
+      const standard = document.getElementById('el-std').value;
+      const quoted_fee = Math.max(0, Number(document.getElementById('el-fee').value) || 0);
+      const address = document.getElementById('el-address').value.trim();
+      const teacher_name = document.getElementById('el-teacher').value.trim();
+      const status = document.getElementById('el-status').value;
+      const notes = document.getElementById('el-notes').value.trim();
+
+      if (!student_name || !parent_name || !phone || !address) {
+        showToast('Name, Parent, 10-digit Phone & Address are required', 'error'); return;
+      }
+
+      const res = await fetch(`/api/admin/listings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ student_name, parent_name, phone, medium, standard, quoted_fee, address, teacher_name, status, notes })
+      });
+      if (res.ok) {
+        showToast('Listing updated!');
+        closeEditListingModal();
+        fetchListings();
+      } else showToast('Update failed', 'error');
+    }
+
+    function openAdmitModal(id) {
+      const item = cachedListings.find(x => Number(x.id) === Number(id));
+      if (!item) return;
+      document.getElementById('ad-listing-id').value = item.id;
+      document.getElementById('ad-name').value = item.student_name || '';
+      document.getElementById('ad-email').value = '';
+      document.getElementById('ad-phone').value = strictPhone10(item.phone) || '';
+      document.getElementById('ad-medium').value = item.medium || 'English';
+      document.getElementById('ad-std').value = item.standard || '10th Standard (Board)';
+      document.getElementById('admit-modal').style.display = 'flex';
+    }
+    function closeAdmitModal() { document.getElementById('admit-modal').style.display = 'none'; }
+
+    async function confirmConvertAdmission() {
+      const lid = Number(document.getElementById('ad-listing-id').value);
+      const name = document.getElementById('ad-name').value.trim();
+      const email = document.getElementById('ad-email').value.trim();
+      const phone = strictPhone10(document.getElementById('ad-phone').value);
+      const medium = document.getElementById('ad-medium').value;
+      const standard = document.getElementById('ad-std').value;
+      const payment_plan = document.getElementById('ad-plan').value;
+      const password = document.getElementById('ad-pass').value.trim();
+
+      if (!name || name.length < 2) { showToast('Valid student name required', 'error'); return; }
+      if (!EMAIL_REGEX.test(email)) { showToast('Valid email address required', 'error'); return; }
+      if (!phone) { showToast('Mobile number must be 10 digits', 'error'); return; }
+      if (!PASS_REGEX.test(password)) { showToast('Password must be 6-20 chars with letters & numbers', 'error'); return; }
+
+      const btn = document.getElementById('btn-confirm-admit');
+      btn.disabled = true; btn.innerText = 'CREATING ACCOUNT...';
+      try {
+        const regRes = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, standard, medium, phone, payment_plan })
+        });
+        const regData = await regRes.json();
+        btn.disabled = false; btn.innerText = 'CONFIRM & CREATE STUDENT ✓';
+
+        if (!regRes.ok) { showToast(regData.error || 'Could not admit student', 'error'); return; }
+
+        const item = cachedListings.find(x => Number(x.id) === lid);
+        if (item) {
+          await fetch(`/api/admin/listings/${lid}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ ...item, status: 'Admitted' })
+          });
+        }
+        showToast('Student admitted & added to Student Directory!');
+        closeAdmitModal();
+        fetchListings();
+      } catch (e) {
+        btn.disabled = false; btn.innerText = 'CONFIRM & CREATE STUDENT ✓';
+        showToast('Network error', 'error');
+      }
+    }
+
+    function promptDeleteListing(id) {
+      deleteTargetId = Number(id);
+      document.getElementById('confirm-modal').style.display = 'flex';
+    }
+    function closeConfirmModal() { document.getElementById('confirm-modal').style.display = 'none'; deleteTargetId = null; }
+    document.getElementById('btn-confirm-del').addEventListener('click', async () => {
+      if (!deleteTargetId) return;
+      const res = await fetch(`/api/admin/listings/${deleteTargetId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+      closeConfirmModal();
+      if (res.ok) { showToast('Listing safely archived & removed.'); fetchListings(); }
+      else showToast('Delete failed', 'error');
+    });
+
+    async function exportListingsCsv() {
+      try {
+        const res = await fetch('/api/admin/listings/export', { headers: { 'Authorization': `Bearer ${token}` } });
+        if (!res.ok) { showToast('Export failed', 'error'); return; }
+        const blob = await res.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = `ShapeAndShine_Admission_Listings_${getISTDateString()}.csv`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('Listings CSV downloaded!');
+      } catch (e) { showToast('Export error', 'error'); }
+    }
+
+    (function () {
+      const overlays = document.querySelectorAll('.modal-overlay');
+      const mo = new MutationObserver(() => document.body.classList.toggle('modal-open', Array.from(overlays).some(o => o.style.display === 'flex')));
+      overlays.forEach(o => {
+        mo.observe(o, { attributes: true, attributeFilter: ['style'] });
+        let down = false;
+        o.addEventListener('pointerdown', e => { down = (e.target === o); });
+        o.addEventListener('click', e => { if (e.target === o && down) o.style.display = 'none'; down = false; });
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') overlays.forEach(o => { o.style.display = 'none'; });
+      });
+    })();
+
+    fetchListings();
+    setInterval(() => { if (!document.hidden && !document.body.classList.contains('modal-open')) fetchListings(); }, 8000);
+  </script>
+</body>
+</html>

@@ -263,6 +263,47 @@ async function initDatabase() {
       );
     `);
 
+    // 16. Admission Listing Details (Walk-In / Teacher Counselling Desk)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS admission_listings (
+        id SERIAL PRIMARY KEY,
+        student_name TEXT NOT NULL,
+        parent_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        medium TEXT DEFAULT 'English',
+        standard TEXT NOT NULL,
+        quoted_fee NUMERIC(10,2) DEFAULT 0.00,
+        address TEXT NOT NULL,
+        teacher_name TEXT DEFAULT '',
+        status TEXT DEFAULT 'Walk-In',
+        notes TEXT DEFAULT '',
+        entry_date TEXT NOT NULL,
+        entry_time TEXT NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // 17. Backup Archive for Deleted Listings (100% Safe)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS deleted_listings_archive (
+        id SERIAL PRIMARY KEY,
+        original_id INTEGER,
+        student_name TEXT,
+        parent_name TEXT,
+        phone TEXT,
+        medium TEXT,
+        standard TEXT,
+        quoted_fee NUMERIC(10,2),
+        address TEXT,
+        teacher_name TEXT,
+        status TEXT,
+        notes TEXT,
+        entry_date TEXT,
+        entry_time TEXT,
+        archived_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // ---- Medium migration (safe to run on every start) ----
     // Existing databases had one fee/timing row per standard. Now it is one row per (medium, standard).
     const migrations = [
@@ -1413,6 +1454,104 @@ app.delete('/api/admin/inquiries/:id', authenticateToken, requireAdmin, async (r
 
 app.get('/logo.png', (req, res) => {
   res.sendFile(path.join(__dirname, 'logo.png'));
+});
+
+// ========================================================
+// ADMISSION LISTING DETAILS ROUTES (ADMIN PROTECTED)
+// ========================================================
+app.get('/api/admin/listings', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM admission_listings ORDER BY id DESC');
+    res.json(result.rows.map(r => ({ ...r, quoted_fee: Number(r.quoted_fee || 0) })));
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load admission listings.' });
+  }
+});
+
+app.post('/api/admin/listings', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const { student_name, parent_name, phone, medium, standard, quoted_fee, address, teacher_name, status, notes, entry_date, entry_time } = req.body;
+    const cleanPhone = sanitizePhone(phone);
+    if (!student_name || student_name.trim().length < 2) return res.status(400).json({ error: 'Valid student name required.' });
+    if (!parent_name || parent_name.trim().length < 2) return res.status(400).json({ error: 'Valid parent name required.' });
+    if (!cleanPhone || cleanPhone.length !== 10) return res.status(400).json({ error: 'Mobile number must be exactly 10 digits.' });
+    if (!address || address.trim().length < 3) return res.status(400).json({ error: 'Student address is required.' });
+
+    const nowDate = entry_date || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const nowTime = entry_time || new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+
+    await pool.query(
+      `INSERT INTO admission_listings (student_name, parent_name, phone, medium, standard, quoted_fee, address, teacher_name, status, notes, entry_date, entry_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [
+        student_name.trim(), parent_name.trim(), cleanPhone, mediumOrEnglish(medium),
+        standard || '10th Standard (Board)', Math.max(0, Number(quoted_fee) || 0),
+        address.trim(), (teacher_name || '').trim(), status || 'Walk-In',
+        (notes || '').trim(), nowDate, nowTime
+      ]
+    );
+    res.json({ message: 'Admission listing saved permanently!' });
+  } catch (err) {
+    console.error('Create listing error:', err);
+    res.status(500).json({ error: 'Failed to save listing.' });
+  }
+});
+
+app.put('/api/admin/listings/:id', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { student_name, parent_name, phone, medium, standard, quoted_fee, address, teacher_name, status, notes } = req.body;
+    const cleanPhone = sanitizePhone(phone);
+    if (!student_name || !parent_name || !cleanPhone || cleanPhone.length !== 10 || !address) {
+      return res.status(400).json({ error: 'Name, Parent, 10-digit Phone & Address are required.' });
+    }
+    await pool.query(
+      `UPDATE admission_listings SET student_name = $1, parent_name = $2, phone = $3, medium = $4, standard = $5, quoted_fee = $6, address = $7, teacher_name = $8, status = $9, notes = $10 WHERE id = $11`,
+      [student_name.trim(), parent_name.trim(), cleanPhone, mediumOrEnglish(medium), standard, Math.max(0, Number(quoted_fee) || 0), address.trim(), (teacher_name || '').trim(), status || 'Walk-In', (notes || '').trim(), id]
+    );
+    res.json({ message: 'Listing updated successfully!' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update listing.' });
+  }
+});
+
+app.delete('/api/admin/listings/:id', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const existing = await pool.query('SELECT * FROM admission_listings WHERE id = $1', [id]);
+    const row = existing.rows[0];
+    if (row) {
+      await pool.query(
+        `INSERT INTO deleted_listings_archive (original_id, student_name, parent_name, phone, medium, standard, quoted_fee, address, teacher_name, status, notes, entry_date, entry_time)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [row.id, row.student_name, row.parent_name, row.phone, row.medium, row.standard, row.quoted_fee, row.address, row.teacher_name, row.status, row.notes, row.entry_date, row.entry_time]
+      );
+    }
+    await pool.query('DELETE FROM admission_listings WHERE id = $1', [id]);
+    res.json({ message: 'Listing safely archived & removed.' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to remove listing.' });
+  }
+});
+
+app.get('/api/admin/listings/export', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM admission_listings ORDER BY id DESC');
+    const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    let csv = 'ID,Date,Time,Student Name,Parent Name,Phone,Medium,Standard,Quoted Fee,Address,Attended By Teacher,Status,Notes\n';
+    result.rows.forEach(r => {
+      csv += [r.id, r.entry_date, r.entry_time, r.student_name, r.parent_name, r.phone, r.medium, r.standard, r.quoted_fee || 0, r.address, r.teacher_name, r.status, r.notes].map(csvCell).join(',') + '\n';
+    });
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="ShapeAndShine_Admission_Listings.csv"');
+    res.status(200).send(csv);
+  } catch (err) {
+    res.status(500).send('Export failed.');
+  }
+});
+
+app.get('/listing.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'listing.html'));
 });
 
 app.get('/admin.html', (req, res) => {

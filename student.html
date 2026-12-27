@@ -154,12 +154,17 @@
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
     .cal-day-head { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; padding-bottom: 4px; }
     .cal-cell {
-      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
       border-radius: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05);
-      font-size: 0.8rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; touch-action: manipulation; line-height: 1.1;
     }
-    .cal-present { background: rgba(46, 213, 115, 0.18) !important; border: 1px solid var(--success) !important; color: var(--success) !important; }
-    .cal-absent { background: rgba(255, 71, 87, 0.18) !important; border: 1px solid var(--danger) !important; color: var(--danger) !important; }
+    .cal-tick { font-size: 0.72rem; font-weight: 900; }
+    .cal-present { background: rgba(46, 213, 115, 0.22) !important; border: 1.5px solid var(--success) !important; color: var(--success) !important; box-shadow: inset 0 0 10px rgba(46, 213, 115, 0.15); }
+    .cal-absent { background: rgba(255, 71, 87, 0.22) !important; border: 1.5px solid var(--danger) !important; color: var(--danger) !important; }
+    .att-log-list { margin-top: 1.2rem; display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .att-log-item { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); font-size: 0.85rem; }
+    .att-pill-present { background: rgba(46,213,115,0.18); color: var(--success); border: 1px solid rgba(46,213,115,0.45); padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; }
+    .att-pill-absent { background: rgba(255,71,87,0.18); color: var(--danger); border: 1px solid rgba(255,71,87,0.45); padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; }
     .cal-today { border: 1px dashed var(--accent-orange) !important; }
     .cal-empty { background: transparent !important; border: none !important; cursor: default !important; }
     .cal-legend { display: flex; justify-content: center; gap: 14px; margin-top: 0.9rem; font-size: 0.75rem; color: var(--text-muted); }
@@ -359,6 +364,13 @@
           </div>
           <div id="cal-day-detail" style="text-align:center; font-size:0.82rem; color:var(--text-muted); margin-top:0.8rem; min-height:20px;">
             Tap on any date to view attendance detail
+          </div>
+        </div>
+
+        <div style="margin-top:1.2rem;">
+          <strong style="font-size:0.85rem; color:var(--text-muted); letter-spacing:0.6px; text-transform:uppercase;">📋 Recent Attendance History</strong>
+          <div id="att-history-list" class="att-log-list">
+            <div style="color:var(--text-muted); font-size:0.82rem;">No attendance recorded yet.</div>
           </div>
         </div>
       </div>
@@ -599,6 +611,11 @@
       if (btn) {
         btn.classList.add('active');
         if (btn.scrollIntoView) btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+      }
+      if (tabId === 'attendance') {
+        renderAttendanceCalendar();
+        lastStudentPayload = '';
+        loadStudentData();
       }
       if (tabId === 'messages') {
         markStudentMessagesRead();
@@ -901,7 +918,32 @@
           badge.style.color = att.percentage >= 75 ? 'var(--success)' : 'var(--danger)';
 
           attendanceMap = {};
-          (att.history || []).forEach(h => { attendanceMap[h.date] = h.status; });
+          const normalizedHistory = (att.history || []).map(h => {
+            let d = String(h.date || '').trim().slice(0, 10);
+            if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(d)) {
+              const p = d.split(/[-/]/);
+              d = `${p[2]}-${p[1]}-${p[0]}`;
+            }
+            const rawSt = String(h.status || '').trim().toLowerCase();
+            const st = rawSt === 'present' ? 'Present' : (rawSt === 'absent' ? 'Absent' : String(h.status || ''));
+            if (d && st) attendanceMap[d] = st;
+            return { date: d, status: st };
+          });
+
+          const listEl = document.getElementById('att-history-list');
+          if (listEl) {
+            listEl.innerHTML = normalizedHistory.length
+              ? normalizedHistory.slice(0, 30).map(item => `
+                  <div class="att-log-item">
+                    <strong>📅 ${escHtml(item.date)}</strong>
+                    <span class="${item.status === 'Present' ? 'att-pill-present' : 'att-pill-absent'}">
+                      ${item.status === 'Present' ? '✓ PRESENT' : '✖ ABSENT'}
+                    </span>
+                  </div>
+                `).join('')
+              : `<div style="color:var(--text-muted); font-size:0.82rem;">No attendance recorded yet.</div>`;
+          }
+
           renderAttendanceCalendar();
         }
 
@@ -996,7 +1038,8 @@
       document.getElementById('cal-month-title').innerText = `${MONTH_NAMES[month]} ${year}`;
       const firstDayIdx = new Date(year, month, 1).getDay();
       const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
-      const todayStr = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
       let html = DAY_HEADS.map(d => `<div class="cal-day-head">${d}</div>`).join('');
       for (let i = 0; i < firstDayIdx; i++) html += `<div class="cal-cell cal-empty"></div>`;
@@ -1006,7 +1049,8 @@
         const status = attendanceMap[dateKey];
         const statusClass = status === 'Present' ? 'cal-present' : (status === 'Absent' ? 'cal-absent' : '');
         const isToday = dateKey === todayStr ? 'cal-today' : '';
-        html += `<div class="cal-cell ${statusClass} ${isToday}" data-date="${dateKey}" data-status="${escHtml(status || 'No Lecture / Off')}" onclick="showDayAttendanceDetail(this.dataset.date, this.dataset.status)"><span>${day}</span></div>`;
+        const markHtml = status === 'Present' ? '<span class="cal-tick">✓</span>' : (status === 'Absent' ? '<span class="cal-tick">✖</span>' : '');
+        html += `<div class="cal-cell ${statusClass} ${isToday}" data-date="${dateKey}" data-status="${escHtml(status || 'No Lecture / Off')}" onclick="showDayAttendanceDetail(this.dataset.date, this.dataset.status)"><span>${day}</span>${markHtml}</div>`;
       }
       document.getElementById('cal-grid-body').innerHTML = html;
     }
